@@ -14,7 +14,7 @@ pub async fn resolve_scheme(param_str: &str) -> Result<()> {
     let link_parsed = Url::parse(param_str)
         .map_err(|e| anyhow::anyhow!("failed to parse deep link: {e:?}, param: {masked_deep_link}"))?;
 
-    let Some((url, name)) = extract_subscription_info(&link_parsed) else {
+    let Some(subscription) = extract_subscription_info(&link_parsed) else {
         logging!(
             warn,
             Type::Config,
@@ -27,11 +27,17 @@ pub async fn resolve_scheme(param_str: &str) -> Result<()> {
         return Ok(());
     };
 
-    import_subscription(&url, name.as_ref()).await;
+    import_subscription(&subscription).await;
     Ok(())
 }
 
-fn extract_subscription_info(link_parsed: &Url) -> Option<(std::string::String, Option<String>)> {
+struct Subscription {
+    url: std::string::String,
+    former_url: std::string::String,
+    name: Option<String>,
+}
+
+fn extract_subscription_info(link_parsed: &Url) -> Option<Subscription> {
     if !crate::constants::branding::DEEP_LINK_SCHEMES.contains(&link_parsed.scheme()) {
         return None;
     }
@@ -40,17 +46,25 @@ fn extract_subscription_info(link_parsed: &Url) -> Option<(std::string::String, 
         .query_pairs()
         .find(|(key, _)| key == "name")
         .map(|(_, value)| value.into_owned().into());
-    let url = extract_subscription_url(link_parsed)?;
-    Some((url, name))
+    let (url, former_url) = extract_subscription_url(link_parsed)?;
+    Some(Subscription { url, former_url, name })
 }
 
-fn extract_subscription_url(link_parsed: &Url) -> Option<std::string::String> {
-    let query = link_parsed.query()?;
-    let prefix = "url=";
-    let pos = query.find(prefix)?;
-    let raw_url = query[pos + prefix.len()..].trim();
-    let decoded = decode_subscription_url(raw_url);
-    is_importable_url(&decoded).then_some(decoded)
+/// Адрес — всё после параметра `url`, кроме `name`: некодированный адрес
+/// разрезан по `&` своей же query. Второй — адрес, каким его раньше
+/// записывали с `name`: так добавленная подписка узнаётся и по нему.
+fn extract_subscription_url(link_parsed: &Url) -> Option<(std::string::String, std::string::String)> {
+    let mut pairs = link_parsed.query()?.split('&');
+    let first = pairs.by_ref().find_map(|pair| pair.strip_prefix("url="))?;
+    let rest: Vec<&str> = pairs.collect();
+    let is_name = |pair: &str| pair.split_once('=').map_or(pair, |(key, _)| key) == "name";
+    let joined = |with_name: bool| {
+        let kept = rest.iter().copied().filter(|pair| with_name || !is_name(pair));
+        std::iter::once(first).chain(kept).collect::<Vec<_>>().join("&")
+    };
+    let address = decode_subscription_url(joined(false).trim());
+    let former = decode_subscription_url(joined(true).trim());
+    is_importable_url(&address).then_some((address, former))
 }
 
 fn is_importable_url(url: &str) -> bool {
@@ -77,9 +91,10 @@ fn decode_subscription_url(raw_url: &str) -> std::string::String {
     candidate
 }
 
-async fn import_subscription(url: &str, name: Option<&String>) {
-    let added = crate::feat::add_subscription_once(url, async || {
-        let mut item = fetch_profile_item(url, name).await?;
+async fn import_subscription(subscription: &Subscription) {
+    let Subscription { url, former_url, name } = subscription;
+    let added = crate::feat::add_subscription_once(&[url, former_url], async || {
+        let mut item = fetch_profile_item(url, name.as_ref()).await?;
         let uid = item.uid.clone().unwrap_or_default();
         if let Err(e) = crate::feat::add_profile(&mut item).await {
             logging!(error, Type::Config, "failed to import subscription url: {:?}", e);
@@ -121,7 +136,7 @@ mod tests {
 
     fn subscription_url(link: &str) -> Option<std::string::String> {
         let parsed = Url::parse(link).expect("deep link parses");
-        extract_subscription_info(&parsed).map(|(url, _)| url)
+        extract_subscription_info(&parsed).map(|subscription| subscription.url)
     }
 
     #[test]
@@ -138,6 +153,55 @@ mod tests {
 
         assert!(subscription_url("clash://install-config?url=https://panel.example/sub").is_some());
         assert!(subscription_url("clash://install-config?url=http://panel.example/sub").is_none());
+    }
+
+    #[test]
+    fn the_name_never_becomes_part_of_the_address() {
+        for link in [
+            "clash://install-config?url=https%3A%2F%2Fpanel.example%2Fsub%2Ftoken&name=Demo",
+            "clash://install-config?name=Demo&url=https%3A%2F%2Fpanel.example%2Fsub%2Ftoken",
+            "clash://install-config?url=https://panel.example/sub/token&name=Demo",
+            "clodclash://install-config?name=Demo&url=https://panel.example/sub/token",
+        ] {
+            let parsed = Url::parse(link).expect("deep link parses");
+            let subscription = extract_subscription_info(&parsed).expect(link);
+            assert_eq!(subscription.url, "https://panel.example/sub/token", "{link}");
+            assert_eq!(subscription.name.as_deref(), Some("Demo"), "{link}");
+        }
+    }
+
+    #[test]
+    fn the_address_keeps_its_own_query() {
+        for link in [
+            "clash://install-config?url=https%3A%2F%2Fpanel.example%2Fsub%3Ft%3D1%26flag%3Dmeta&name=Demo",
+            "clash://install-config?url=https://panel.example/sub?t=1&flag=meta&name=Demo",
+            "clash://install-config?name=Demo&url=https://panel.example/sub?t=1&flag=meta",
+        ] {
+            assert_eq!(
+                subscription_url(link),
+                Some("https://panel.example/sub?t=1&flag=meta".into()),
+                "{link}"
+            );
+        }
+        for link in [
+            "clash://install-config?url=https://panel.example/sub&flag=meta&name=Demo",
+            "clash://install-config?url=https%3A%2F%2Fpanel.example%2Fsub&flag=meta&name=Demo",
+        ] {
+            assert_eq!(
+                subscription_url(link),
+                Some("https://panel.example/sub&flag=meta".into()),
+                "{link}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_subscription_added_with_the_name_glued_on_is_still_recognised() {
+        let parsed = Url::parse("clash://install-config?url=https%3A%2F%2Fpanel.example%2Fsub%3Ft%3D1&name=Demo")
+            .expect("deep link parses");
+        let subscription = extract_subscription_info(&parsed).expect("importable");
+        assert_eq!(subscription.url, "https://panel.example/sub?t=1");
+        assert_eq!(subscription.former_url, "https://panel.example/sub?t=1&name=Demo");
     }
 
     #[test]

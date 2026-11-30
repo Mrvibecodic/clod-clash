@@ -83,7 +83,7 @@ pub async fn import_profile(url: std::string::String, option: Option<PrfOption>)
         help::mask_url(&url)
     );
 
-    let added = feat::add_subscription_once(&url, async || -> CmdResult<Option<String>> {
+    let added = feat::add_subscription_once(&[&url], async || -> CmdResult<Option<String>> {
         // Лестница маршрутов со своим бюджетом времени на адрес — та же, что у
         // обновления: заблокированный домен подписки достижим через уже поднятый туннель.
         let item = &mut match PrfItem::from_url_for_new(&url, None, None, option.as_ref()).await {
@@ -204,7 +204,7 @@ pub async fn create_profile(item: PrfItem, file_data: Option<String>) -> CmdResu
         anyhow::Ok(created.uid)
     };
     let added = match remote_url {
-        Some(url) => match feat::add_subscription_once(&url, add).await {
+        Some(url) => match feat::add_subscription_once(&[&url], add).await {
             feat::Adding::AlreadyAdded => return Ok(false),
             feat::Adding::Added(added) => added,
         },

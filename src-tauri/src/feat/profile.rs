@@ -601,13 +601,14 @@ pub enum Adding<T> {
 /// Подписку по ссылке — из окна или ссылкой-приглашением — добавляет одно
 /// правило: уже добавленная не дублируется и становится текущей, если текущей
 /// нет. Сверка и добавление — одним шагом: две ссылки разом иначе обе не
-/// нашли бы подписку и добавили её.
-pub async fn add_subscription_once<T>(url: &str, add: impl AsyncFnOnce() -> T) -> Adding<T> {
+/// нашли бы подписку и добавили её. Уже добавленная ищется по любому из `addresses`.
+pub async fn add_subscription_once<T>(addresses: &[&str], add: impl AsyncFnOnce() -> T) -> Adding<T> {
     static ADDING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _one_at_a_time = ADDING.lock().await;
     let (had_current_profile, added) = {
         let profiles = Config::profiles().await.latest_arc();
-        (profiles.current.is_some(), profiles.remote_with_address(url))
+        let added = addresses.iter().find_map(|url| profiles.remote_with_address(url));
+        (profiles.current.is_some(), added)
     };
     let Some(uid) = added else {
         return Adding::Added(add().await);
