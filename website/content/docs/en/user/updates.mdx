@@ -49,16 +49,20 @@ The core is updated together with the app. To update it separately, use the **Up
 the same window; each core is updated from its own releases (Clod Core from clod-core, Mihomo from
 MetaCubeX).
 
-- On Windows and Linux, when the core runs under the background service (TUN), the core updates
-  itself through the service. Stock Mihomo on Windows leaves an extra copy of itself after an update,
-  which holds the port until the computer restarts — the button warns about this in advance.
+- On Windows and Linux, when the background service (TUN) is installed, the core updates itself
+  through the service. If the core runs as its own process and a new version is out, it first moves
+  under the service — connections drop briefly. A stopped core can't be updated this way — start it
+  first. Stock Mihomo on Windows leaves an extra copy of itself after an update, which holds the
+  port until the computer restarts — the button warns about this in advance.
 - Otherwise, if the program folder is writable (usually on macOS), the app updates the core itself:
   it downloads it, verifies the checksum, swaps the file, and if the new core fails to start,
   restores the previous one. A stopped core can't be updated this way. The background service runs
   its own copy of the core, so on macOS with TUN on the app asks once to repair the service
   (administrator password) — the same happens after the app itself is updated.
-- In all other cases (the program folder isn't writable, and on Windows and Linux the core isn't
-  under the service either) the button shows a hint: the core will be updated together with the app.
+- If nothing can update it (no service on Windows; no service and a read-only program folder on
+  Linux; a read-only program folder on macOS), the button tells what to do: the core will be updated
+  together with the app, and on Windows and Linux the TUN mode service can update it (except for a
+  copy of the app on a drive without access rights — FAT or exFAT).
 
 ## Subscription
 
