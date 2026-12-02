@@ -99,7 +99,8 @@ export function ClashCoreViewer({ ref }: { ref?: Ref<DialogRef> }) {
   //   sha256 и подменяет файл при остановленном ядре, а не поднялось новое —
   //   возвращает прежнее;
   // - 'core' — папка только для администратора: ядро обновляет себя само через
-  //   службу (/upgrade), а бэкенд дожидается его ответа и сверяет версию. На
+  //   службу (/upgrade; работающее своим процессом сначала переходит под неё,
+  //   если вышла новая версия), а бэкенд дожидается ответа и сверяет версию. На
   //   Windows после этого стоковое ядро и прежние сборки Clod Core оставляют
   //   копию, которая держит порт до перезагрузки, — об этом спрашиваем
   //   заранее; свежий Clod Core просто выходит;
@@ -158,12 +159,14 @@ export function ClashCoreViewer({ ref }: { ref?: Ref<DialogRef> }) {
       const status = await getCoreUpdaterStatus()
       method = status.method
       if (method === 'unavailable') {
-        showNotice.info('settings.modals.clashCore.upgradeHint')
+        showNotice.info(
+          status.service_would_help
+            ? 'settings.modals.clashCore.serviceNeeded'
+            : 'settings.modals.clashCore.upgradeHint',
+        )
         return
       }
-      // Приложение обновляет только работающее ядро: проверить, поднимется ли
-      // новое, на остановленном не на чем.
-      if (method === 'app' && !status.core_running) {
+      if (!status.core_running) {
         showNotice.info('settings.modals.clashCore.startCoreFirst')
         return
       }

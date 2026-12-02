@@ -1003,6 +1003,7 @@ export interface TranslationResources {
             message: string
             title: string
           }
+          serviceNeeded: string
           startCoreFirst: string
           upgradeHint: string
           variants: {

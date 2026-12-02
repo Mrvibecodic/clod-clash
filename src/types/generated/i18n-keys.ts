@@ -754,6 +754,7 @@ export const translationKeys = [
   'settings.modals.clashPort.messages.firewallRequired',
   'settings.modals.clashCore.upgradeHint',
   'settings.modals.clashCore.startCoreFirst',
+  'settings.modals.clashCore.serviceNeeded',
   'settings.modals.clashCore.variants.release',
   'settings.modals.clashCore.variants.alpha',
   'settings.modals.clashCore.rebootAfterUpgrade.title',

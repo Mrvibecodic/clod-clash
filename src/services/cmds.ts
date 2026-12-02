@@ -696,6 +696,7 @@ export interface CoreUpdaterStatus {
   core_running: boolean
   running?: string
   updating: boolean
+  service_would_help: boolean
 }
 
 export interface BundledCoreUpdate {
