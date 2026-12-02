@@ -85,6 +85,9 @@ pub struct CoreUpdaterStatus {
     pub core_running: bool,
     pub running: Option<String>,
     pub updating: bool,
+    /// Обновлять ядро некому, но служба это исправит: на этой ОС ядро
+    /// обновляется через неё, и копию программы она обслуживает.
+    pub service_would_help: bool,
 }
 
 /// Итог обновления силами приложения.
@@ -116,6 +119,14 @@ impl CoreSlot {
         match self {
             Self::Stock => "https://api.github.com/repos/MetaCubeX/mihomo/releases/latest",
             Self::Clod => "https://api.github.com/repos/Mrvibecodic/clod-core/releases/latest",
+        }
+    }
+
+    /// Файл с версией последнего релиза — тот, по которому решает само ядро.
+    const fn version_file(self) -> &'static str {
+        match self {
+            Self::Stock => "https://github.com/MetaCubeX/mihomo/releases/latest/download/version.txt",
+            Self::Clod => "https://github.com/Mrvibecodic/clod-core/releases/latest/download/version.txt",
         }
     }
 
@@ -219,6 +230,27 @@ async fn fetch_release(url: &str) -> Result<GhRelease> {
     .context("failed to reach the core release channel")
 }
 
+async fn latest_released_version(slot: CoreSlot) -> Result<String> {
+    try_strategies(ProxyType::None, [ProxyType::Localhost], |proxy| async move {
+        let attempt = async {
+            let client = http_client(proxy, API_TIMEOUT_SECS).await?;
+            let response = client.get(slot.version_file()).send().await?.error_for_status()?;
+            let version = response.text().await?.trim().to_owned();
+            if !is_plain_version(&version) {
+                bail!("unexpected version file: {version:?}");
+            }
+            Ok::<String, anyhow::Error>(version)
+        }
+        .await;
+        if let Err(err) = &attempt {
+            logging!(warn, Type::Core, "core version check via {proxy:?} failed: {err:#}");
+        }
+        attempt
+    })
+    .await
+    .context("failed to reach the core release channel")
+}
+
 /// Какое ядро запущено сейчас. Ставит старт ядра, читает отчёт для поддержки: так
 /// подпись в отчёте — то, что реально запущено, а не то, что выбрано сейчас.
 #[derive(Clone)]
@@ -241,11 +273,18 @@ pub async fn running_core_version() -> Option<String> {
     Some(version.version)
 }
 
+/// Ядро обновляет служба: оно под ней или она готова его принять.
+const fn service_in_charge(under_service: bool, takes_the_core: bool) -> bool {
+    under_service || takes_the_core
+}
+
 async fn current_update_method() -> UpdateMethod {
-    let service_mode = matches!(
+    let under_service = matches!(
         *CoreManager::global().get_running_mode(),
         crate::core::manager::RunningMode::Service
     );
+    let takes_the_core = !under_service && !cfg!(target_os = "macos") && service_takes_the_core().await;
+    let service_mode = service_in_charge(under_service, takes_the_core);
     let core_dir_writable = replaceable_core_file().await.is_some();
     update_method(
         cfg!(windows),
@@ -255,12 +294,24 @@ async fn current_update_method() -> UpdateMethod {
     )
 }
 
+/// Служба готова запустить это ядро: работающее своим процессом перейдёт под
+/// неё, остановленное поднимется под ней.
+async fn service_takes_the_core() -> bool {
+    crate::feat::tun::the_service_serves_this_copy()
+        && crate::core::service::is_service_ipc_path_exists()
+        && matches!(
+            crate::core::service::SERVICE_MANAGER.current().await,
+            crate::core::service::ServiceStatus::Ready
+        )
+}
+
 pub async fn status() -> CoreUpdaterStatus {
     CoreUpdaterStatus {
         method: current_update_method().await,
         core_running: !CoreManager::global().is_down(),
         running: running_core_version().await,
         updating: is_updating(),
+        service_would_help: !cfg!(target_os = "macos") && crate::feat::tun::the_service_serves_this_copy(),
     }
 }
 
@@ -705,6 +756,16 @@ where
     }
 }
 
+/// Ядро своим процессом переходит под службу только ради новой версии.
+fn worth_moving_for(running: &str, latest: &str) -> bool {
+    !same_version(running, latest)
+}
+
+/// Служба подняла свою копию ядра, и она уже последней версии.
+fn settled_by_the_handoff(running: &str, latest: &str) -> Option<SelfUpgrade> {
+    same_version(running, latest).then_some(SelfUpgrade::AlreadyLatest)
+}
+
 /// Попросить ядро обновить себя (`/upgrade` через службу). Обновилось ли оно,
 /// видно не по ответу на запрос, а по версии ядра, которое ответит после.
 pub async fn upgrade_through_core() -> Result<SelfUpgrade> {
@@ -712,14 +773,33 @@ pub async fn upgrade_through_core() -> Result<SelfUpgrade> {
     if current_update_method().await != UpdateMethod::Core {
         bail!("{}", clash_verge_i18n::t!("core.noSelfUpdate"));
     }
-    let before = running_core_version()
+    let manager = CoreManager::global();
+    if manager.is_down() {
+        bail!("{}", clash_verge_i18n::t!("core.notRunningForUpdate"));
+    }
+    let mut before = running_core_version()
         .await
         .ok_or_else(|| anyhow!("{}", clash_verge_i18n::t!("core.notAnswering")))?;
+    // Переход под службу обрывает соединения: только ради новой версии.
+    if matches!(*manager.get_running_mode(), crate::core::manager::RunningMode::Sidecar) {
+        let chosen = the_settled_choice().await?;
+        let latest = latest_released_version(CoreSlot::of(&chosen)).await?;
+        if !worth_moving_for(&before, &latest) {
+            return Ok(SelfUpgrade::AlreadyLatest);
+        }
+        manager.hand_the_core_to_the_service_for_an_upgrade().await?;
+        if the_settled_choice().await? != chosen {
+            bail!("{}", clash_verge_i18n::t!("core.switchedDuringUpdate"));
+        }
+        before = running_core_version()
+            .await
+            .ok_or_else(|| anyhow!("{}", clash_verge_i18n::t!("core.notAnswering")))?;
+        if let Some(done) = settled_by_the_handoff(&before, &latest) {
+            return Ok(done);
+        }
+    }
     // Обновлённое ядро служба поднимет в новый файл журнала.
-    if matches!(
-        *CoreManager::global().get_running_mode(),
-        crate::core::manager::RunningMode::Service
-    ) {
+    if matches!(*manager.get_running_mode(), crate::core::manager::RunningMode::Service) {
         crate::module::core_log_archive::before_new_run().await;
     }
     let request = handle::Handle::mihomo()
@@ -835,6 +915,50 @@ mod tests {
             digest: Some(digest.into()),
             ..asset(name)
         }
+    }
+
+    #[test]
+    fn the_core_moves_under_the_service_only_for_a_newer_version() {
+        assert!(worth_moving_for("v1.19.34-clod.3", "v1.19.34-clod.4"));
+        assert!(worth_moving_for("1.19.34", "v1.19.35"));
+        assert!(!worth_moving_for("v1.19.34-clod.4", "v1.19.34-clod.4"));
+        assert!(!worth_moving_for("1.19.34-clod.4", "v1.19.34-clod.4"));
+        assert_eq!(
+            settled_by_the_handoff("v1.19.34-clod.4", "v1.19.34-clod.4"),
+            Some(SelfUpgrade::AlreadyLatest)
+        );
+        assert_eq!(settled_by_the_handoff("v1.19.34-clod.3", "v1.19.34-clod.4"), None);
+
+        assert!(service_in_charge(true, false));
+        assert!(service_in_charge(false, true));
+        assert!(!service_in_charge(false, false));
+
+        let production = crate::utils::source_scan::without_test_modules(include_str!("core_updater.rs"));
+        let upgrade =
+            crate::utils::source_scan::fn_body(production, "pub async fn upgrade_through_core(").unwrap_or_default();
+        let at = |needle: &str| upgrade.find(needle).unwrap_or(usize::MAX);
+        let handoff = at("hand_the_core_to_the_service_for_an_upgrade()");
+        assert!(handoff < usize::MAX, "{upgrade}");
+        assert!(at("is_down()") < handoff, "{upgrade}");
+        assert!(at("RunningMode::Sidecar") < at("latest_released_version("), "{upgrade}");
+        assert!(at("worth_moving_for(") < handoff, "{upgrade}");
+        assert!(handoff < at("settled_by_the_handoff("), "{upgrade}");
+        assert!(at("settled_by_the_handoff(") < at("\"/upgrade\""), "{upgrade}");
+        let method =
+            crate::utils::source_scan::fn_body(production, "async fn current_update_method(").unwrap_or_default();
+        assert!(
+            method.contains("service_in_charge(under_service, takes_the_core)")
+                && method.contains("!under_service && !cfg!(target_os = \"macos\") && service_takes_the_core().await"),
+            "{method}"
+        );
+        let takes =
+            crate::utils::source_scan::fn_body(production, "async fn service_takes_the_core(").unwrap_or_default();
+        assert!(
+            takes.contains("the_service_serves_this_copy()")
+                && takes.contains("is_service_ipc_path_exists()")
+                && takes.contains("ServiceStatus::Ready"),
+            "{takes}"
+        );
     }
 
     #[test]

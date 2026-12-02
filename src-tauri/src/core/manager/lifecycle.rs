@@ -185,6 +185,8 @@ enum HandoffReason {
     /// подняла сама; её запуск его остановит. Причина живёт, пока ядро порт
     /// не подтвердило.
     PortTaken,
+    /// Человек обновляет ядро, а заменить его файл может только служба.
+    CoreUpgrade,
 }
 
 impl HandoffReason {
@@ -192,6 +194,7 @@ impl HandoffReason {
         match self {
             Self::Tun => Config::verge().await.latest_arc().enable_tun_mode.unwrap_or(false),
             Self::PortTaken => PORT_RECLAIMED.load(Ordering::Acquire) != 0,
+            Self::CoreUpgrade => true,
         }
     }
 }
@@ -1035,6 +1038,38 @@ impl CoreManager {
             HandoffOutcome::Failed => {
                 logging!(warn, Type::Core, "immediate handoff failed; staying in sidecar mode");
             }
+        }
+    }
+
+    /// Ядро своим процессом переходит под службу, чтобы обновиться через неё.
+    pub async fn hand_the_core_to_the_service_for_an_upgrade(&self) -> Result<()> {
+        use crate::core::service;
+        use clash_verge_i18n::t;
+
+        match self.try_handoff_sidecar_to_service(HandoffReason::CoreUpgrade).await {
+            HandoffOutcome::Done if matches!(*self.get_running_mode(), RunningMode::Service) => {
+                crate::feat::tun::spawn_bringing_tun_back_if_the_config_lacks_it(
+                    "the core is under the service now",
+                    crate::feat::tun::Occasion::Scheduled,
+                );
+                Ok(())
+            }
+            HandoffOutcome::Done => anyhow::bail!("{}", t!("core.notRunningForUpdate")),
+            HandoffOutcome::NotReady => {
+                if Handle::global().is_exiting() {
+                    anyhow::bail!("{}", t!("common.exitInProgress"));
+                }
+                if service::is_service_ipc_path_exists()
+                    && matches!(SERVICE_MANAGER.current().await, ServiceStatus::Ready)
+                {
+                    anyhow::bail!("{}", t!("core.serviceBusyForUpgrade"));
+                }
+                anyhow::bail!("{}", t!("core.serviceUnavailableForUpgrade"))
+            }
+            HandoffOutcome::Failed => match service::bundle_rejection_for_the_running_config().await {
+                Some(reason) => anyhow::bail!("{}", t!("core.configNotForService", reason = reason)),
+                None => anyhow::bail!("{}", t!("core.notHandedToService")),
+            },
         }
     }
 
