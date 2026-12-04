@@ -1,7 +1,13 @@
-pub fn build_window_initial_script(theme_mode: &str, dark_background: &str, light_background: &str) -> String {
+pub fn build_window_initial_script(
+    theme_mode: &str,
+    dark_background: &str,
+    light_background: &str,
+    new_year: bool,
+) -> String {
     format!(
         r#"
     window.__VERGE_INITIAL_THEME_MODE = "{theme_mode}";
+    window.__CLOD_NEW_YEAR = {new_year};
     window.__VERGE_INITIAL_THEME_COLORS = {{
         darkBg: "{dark_background}",
         lightBg: "{light_background}",
@@ -11,6 +17,7 @@ pub fn build_window_initial_script(theme_mode: &str, dark_background: &str, ligh
         theme_mode = theme_mode,
         dark_background = dark_background,
         light_background = light_background,
+        new_year = new_year,
         script = WINDOW_INITIAL_SCRIPT,
     )
 }
@@ -63,5 +70,36 @@ pub const WINDOW_INITIAL_SCRIPT: &str = r##"
 
     applyInitialTheme(initialTheme);
 
+    if (window.__CLOD_NEW_YEAR) {
+        const markNewYear = () => {
+            document.documentElement.dataset.newYear = "";
+        };
+        if (document.documentElement) {
+            markNewYear();
+        } else {
+            new MutationObserver((_, observer) => {
+                if (!document.documentElement) return;
+                observer.disconnect();
+                markNewYear();
+            }).observe(document, { childList: true });
+        }
+    }
+
     console.log('[Tauri] скрипт инициализации окна выполнен');
 "##;
+
+#[cfg(test)]
+mod tests {
+    use super::build_window_initial_script;
+
+    #[test]
+    fn the_loading_screen_learns_about_the_new_year_from_the_settings() {
+        for new_year in [true, false] {
+            let script = build_window_initial_script("system", "#000000", "#FFFFFF", new_year);
+            assert!(
+                script.contains(&format!("window.__CLOD_NEW_YEAR = {new_year};")),
+                "{script}"
+            );
+        }
+    }
+}

@@ -389,7 +389,12 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
         LIGHT_BACKGROUND_COLOR
     };
 
-    let initial_script = build_window_initial_script(initial_theme_mode, DARK_BACKGROUND_HEX, LIGHT_BACKGROUND_HEX);
+    let initial_script = build_window_initial_script(
+        initial_theme_mode,
+        DARK_BACKGROUND_HEX,
+        LIGHT_BACKGROUND_HEX,
+        crate::utils::new_year::decor_now(&latest),
+    );
 
     let shown = Arc::new(AtomicBool::new(false));
     let shown_on_load = Arc::clone(&shown);
