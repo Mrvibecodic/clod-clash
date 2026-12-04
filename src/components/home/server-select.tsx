@@ -36,7 +36,7 @@ import { useProxySelection } from '@/hooks/use-proxy-selection'
 import { useServerDescriptions } from '@/hooks/use-server-descriptions'
 import { useVerge } from '@/hooks/use-verge'
 import { useVisibility } from '@/hooks/use-visibility'
-import { SHAPE, TINT } from '@/pages/_theme'
+import { SHAPE, SURFACE, TINT } from '@/pages/_theme'
 import {
   useAppRefreshers,
   useClashConfigData,
@@ -930,7 +930,7 @@ export const ServerSelectRow = ({ onOpen, connected }: RowProps) => {
         boxSizing: 'border-box',
         borderRadius: SHAPE.surface,
         cursor: direct ? 'default' : 'pointer',
-        bgcolor: 'background.paper',
+        ...SURFACE,
         boxShadow: 'var(--card-shadow)',
         transition: (theme) =>
           theme.transitions.create(

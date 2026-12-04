@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 
 import { useRuntimeConfig } from '@/hooks/use-clash'
 import { useConnectTargets } from '@/hooks/use-connect-targets'
+import { SURFACE } from '@/pages/_theme'
 import { useClashConfigData } from '@/providers/app-data-context'
 
 interface Props {
@@ -21,7 +22,7 @@ const PILL_SX = {
   px: 1.5,
   py: 0.625,
   borderRadius: 999,
-  bgcolor: 'background.paper',
+  ...SURFACE,
   border: '1px solid var(--card-line)',
   boxShadow: 'var(--card-shadow)',
   color: 'text.secondary',
