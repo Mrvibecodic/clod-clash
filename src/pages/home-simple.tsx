@@ -15,6 +15,7 @@ import { CONNECT_RING, ConnectButton } from '@/components/home/connect-button'
 import { CoreStatus } from '@/components/home/core-status'
 import { FirewallStatus } from '@/components/home/firewall-status'
 import { ModeStatus } from '@/components/home/mode-status'
+import { Garland } from '@/components/home/new-year/decor'
 import { ProviderBanners } from '@/components/home/provider-banners'
 import { ProviderHeader } from '@/components/home/provider-header'
 import { ProviderLinksCard } from '@/components/home/provider-links'
@@ -78,6 +79,7 @@ const HomeSimplePage = () => {
       <Stack
         ref={fitRef}
         sx={{
+          position: 'relative',
           height: '100%',
           alignItems: 'center',
           justifyContent: 'center',
@@ -85,6 +87,7 @@ const HomeSimplePage = () => {
           px: 4,
         }}
       >
+        <Garland />
         <Typography variant="h5">{t('home.pages.simple.welcome')}</Typography>
         <Typography color="text.secondary" sx={{ textAlign: 'center' }}>
           {t('home.pages.simple.welcomeHint')}
@@ -153,7 +156,11 @@ const HomeSimplePage = () => {
   }
 
   return (
-    <Stack ref={fitRef} sx={{ height: '100%', overflowY: 'auto' }}>
+    <Stack
+      ref={fitRef}
+      sx={{ position: 'relative', height: '100%', overflowY: 'auto' }}
+    >
+      <Garland />
       <Stack
         sx={{
           p: compact ? 1.25 : 2,

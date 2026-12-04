@@ -18,6 +18,7 @@ import { ConnectButton } from '@/components/home/connect-button'
 import { CoreStatus } from '@/components/home/core-status'
 import { ModeStatus } from '@/components/home/mode-status'
 import { NetCard } from '@/components/home/net-card'
+import { Garland } from '@/components/home/new-year/decor'
 import { ProviderBanners } from '@/components/home/provider-banners'
 import { ProviderHeader } from '@/components/home/provider-header'
 import { ProviderLinksCard } from '@/components/home/provider-links'
@@ -165,7 +166,11 @@ const HomeAdvancedPage = () => {
     refreshedAt !== undefined && now - refreshedAt > STALE_REFRESH_MS
 
   return (
-    <Stack ref={fitRef} sx={{ height: '100%', overflowY: 'auto' }}>
+    <Stack
+      ref={fitRef}
+      sx={{ position: 'relative', height: '100%', overflowY: 'auto' }}
+    >
+      <Garland />
       <Box
         sx={{
           px: compact ? 1.25 : 2,

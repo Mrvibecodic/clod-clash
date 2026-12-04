@@ -20,11 +20,17 @@ export const useProviderTheme = () => {
   )
 
   if (!enabled) {
-    return { accent: undefined, mode: undefined, background: undefined }
+    return {
+      accent: undefined,
+      mode: undefined,
+      background: undefined,
+      hasBackground: false,
+    }
   }
   return {
     accent: current?.theme_accent,
     mode: current?.theme_mode,
     background: uid ? (background ?? undefined) : undefined,
+    hasBackground: uid !== undefined,
   }
 }

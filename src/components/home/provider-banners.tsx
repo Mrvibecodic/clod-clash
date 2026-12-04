@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BannerText, BaseDialog } from '@/components/base'
+import { SnowCap } from '@/components/home/new-year/decor'
 import { openProviderLink } from '@/hooks/use-provider-links'
 import { patchProfile } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
@@ -74,6 +75,7 @@ export const ProviderBanners = ({ profile, onChanged }: Props) => {
           {...(profile.promo_url &&
             pressable(() => void openProviderLink(profile.promo_url)))}
           sx={{
+            position: 'relative',
             whiteSpace: 'pre-line',
             cursor: profile.promo_url ? 'pointer' : 'default',
             border: 1,
@@ -94,6 +96,7 @@ export const ProviderBanners = ({ profile, onChanged }: Props) => {
             </IconButton>
           }
         >
+          <SnowCap kind="banner" border={1} />
           <Box ref={setPromoNode} sx={clampSx}>
             <BannerText text={profile.promo} />
           </Box>
@@ -122,6 +125,7 @@ export const ProviderBanners = ({ profile, onChanged }: Props) => {
           {...(profile.announce_url &&
             pressable(() => void openProviderLink(profile.announce_url)))}
           sx={{
+            position: 'relative',
             whiteSpace: 'pre-line',
             cursor: profile.announce_url ? 'pointer' : 'default',
             bgcolor: 'action.hover',
@@ -130,6 +134,7 @@ export const ProviderBanners = ({ profile, onChanged }: Props) => {
             '& .MuiAlert-icon': { color: 'text.secondary' },
           }}
         >
+          {showPromo ? null : <SnowCap kind="banner" />}
           <Box ref={setAnnounceNode} sx={clampSx}>
             <BannerText text={profile.announce} />
           </Box>

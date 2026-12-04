@@ -41,6 +41,7 @@ export const CARD_VALUE = {
 export const SURFACE = {
   bgcolor: (theme: Theme) =>
     `var(--clod-surface, ${theme.palette.background.paper})`,
+  backdropFilter: 'var(--clod-surface-blur, none)',
 } as const
 
 export const CARD_SURFACE = {

@@ -1,3 +1,4 @@
+import { NewYearHome } from '@/components/home/new-year/home'
 import { useSimpleMode } from '@/hooks/use-simple-mode'
 
 import HomeAdvancedPage from './home-advanced'
@@ -12,7 +13,11 @@ import HomeSimplePage from './home-simple'
  */
 const HomePage = () => {
   const { simpleMode } = useSimpleMode()
-  return simpleMode ? <HomeSimplePage /> : <HomeAdvancedPage />
+  return (
+    <NewYearHome>
+      {simpleMode ? <HomeSimplePage /> : <HomeAdvancedPage />}
+    </NewYearHome>
+  )
 }
 
 export default HomePage

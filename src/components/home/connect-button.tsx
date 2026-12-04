@@ -3,6 +3,7 @@ import { Box, CircularProgress, Typography, alpha } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
 import { ConnectUptime } from '@/components/home/connect-uptime'
+import { ButtonHat, ButtonStars } from '@/components/home/new-year/decor'
 import { toneText } from '@/pages/_theme'
 import type { ConnectState } from '@/utils/connect-state'
 
@@ -14,6 +15,7 @@ interface Props {
 }
 
 const SIZE = 160
+const BORDER = 2
 const COMPACT_SIZE = 124
 
 /** Ширина ореола вокруг кнопки; Главная держит под него место сверху. */
@@ -61,12 +63,14 @@ export const ConnectButton = ({
     <Box
       data-connect-anchor=""
       sx={{
+        position: 'relative',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         gap: 1,
       }}
     >
+      <ButtonStars size={size} />
       <Box
         component="button"
         type="button"
@@ -74,10 +78,11 @@ export const ConnectButton = ({
         aria-pressed={state === 'on'}
         onClick={onToggle}
         sx={(theme) => ({
+          position: 'relative',
           width: size,
           height: size,
           borderRadius: '50%',
-          border: `2px solid ${theme.palette.divider}`,
+          border: `${BORDER}px solid ${theme.palette.divider}`,
           borderColor: color,
           background:
             state === 'on'
@@ -133,6 +138,7 @@ export const ConnectButton = ({
         ) : (
           <PowerSettingsNewRoundedIcon sx={{ fontSize: iconSize }} />
         )}
+        <ButtonHat size={size} border={BORDER} />
       </Box>
 
       {/* clod: состояние словами во всех состояниях, при подключении —
