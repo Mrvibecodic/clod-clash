@@ -850,6 +850,7 @@ export interface TranslationResources {
               language: string
               layoutSetting: string
               misc: string
+              newYearDecor: string
               startupScript: string
               subNotifications: string
               themeMode: string
@@ -859,6 +860,7 @@ export interface TranslationResources {
             }
             hints: {
               deviceIdentity: string
+              newYearDecor: string
               subNotifications: string
               windowFitContent: string
             }

@@ -963,6 +963,7 @@ interface IVergeConfig {
   window_fit_content?: boolean
   home_tool_shortcuts?: string[]
   enable_sub_notifications?: boolean
+  enable_new_year_decor?: boolean
 }
 
 interface ILocalBackupFile {

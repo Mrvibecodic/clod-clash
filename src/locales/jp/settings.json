@@ -228,7 +228,8 @@
           "advancedMode": "Advanced mode",
           "subNotifications": "Subscription notifications",
           "deviceIdentity": "Device identification",
-          "windowFitContent": "ウィンドウを内容に合わせる"
+          "windowFitContent": "ウィンドウを内容に合わせる",
+          "newYearDecor": "New Year decorations"
         },
         "options": {
           "sysproxy": "System proxy",
@@ -237,7 +238,8 @@
         "hints": {
           "subNotifications": "Warn about the subscription running out of traffic or time. Off silences these alerts regardless of the provider settings.",
           "deviceIdentity": "Sends a hashed device id (x-hwid) with every subscription request so the provider can enforce its device limit. The raw machine id never leaves the device. Turning it off may make the provider refuse the subscription.",
-          "windowFitContent": "内容の高さに合わせてウィンドウの大きさを調整し、スクロールバーに隠れる部分をなくします。手動でサイズを変更すると調整はオフになり、その大きさが保たれます。"
+          "windowFitContent": "内容の高さに合わせてウィンドウの大きさを調整し、スクロールバーに隠れる部分をなくします。手動でサイズを変更すると調整はオフになり、その大きさが保たれます。",
+          "newYearDecor": "From December 1 to January 31: tray icon, loading screen and home screen decorations"
         }
       },
       "advanced": {

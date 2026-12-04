@@ -228,7 +228,8 @@
           "advancedMode": "Advanced mode",
           "subNotifications": "Subscription notifications",
           "deviceIdentity": "Device identification",
-          "windowFitContent": "Fenster an Inhalt anpassen"
+          "windowFitContent": "Fenster an Inhalt anpassen",
+          "newYearDecor": "New Year decorations"
         },
         "options": {
           "sysproxy": "System proxy",
@@ -237,7 +238,8 @@
         "hints": {
           "subNotifications": "Warn about the subscription running out of traffic or time. Off silences these alerts regardless of the provider settings.",
           "deviceIdentity": "Sends a hashed device id (x-hwid) with every subscription request so the provider can enforce its device limit. The raw machine id never leaves the device. Turning it off may make the provider refuse the subscription.",
-          "windowFitContent": "Das Fenster passt seine Höhe an den Inhalt an, damit nichts hinter einer Bildlaufleiste verschwindet. Ändern Sie die Fenstergröße von Hand, wird die Anpassung abgeschaltet und Ihre Größe bleibt erhalten."
+          "windowFitContent": "Das Fenster passt seine Höhe an den Inhalt an, damit nichts hinter einer Bildlaufleiste verschwindet. Ändern Sie die Fenstergröße von Hand, wird die Anpassung abgeschaltet und Ihre Größe bleibt erhalten.",
+          "newYearDecor": "From December 1 to January 31: tray icon, loading screen and home screen decorations"
         }
       },
       "advanced": {

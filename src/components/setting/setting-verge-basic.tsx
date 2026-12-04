@@ -1,4 +1,4 @@
-import { ContentCopyRounded } from '@mui/icons-material'
+import { AcUnitRounded, ContentCopyRounded } from '@mui/icons-material'
 import { Box, Button, Input, MenuItem, Select } from '@mui/material'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useCallback, useRef } from 'react'
@@ -65,6 +65,7 @@ const SettingVergeBasic = ({ onError, variant }: Props) => {
     enable_sub_notifications,
     enable_hwid,
     window_fit_content,
+    enable_new_year_decor,
   } = verge ?? {}
   // clod: показываем в тултипе фактические значения, а не описание полей
   const { data: identity, mutate: mutateIdentity } = useSWR(
@@ -151,6 +152,34 @@ const SettingVergeBasic = ({ onError, variant }: Props) => {
               onGuard={(e) => patchVerge({ theme_mode: e })}
             >
               <ThemeModeSwitch />
+            </GuardState>
+          </SettingItem>
+
+          <SettingItem
+            label={
+              <Box
+                component="span"
+                sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}
+              >
+                <AcUnitRounded fontSize="small" color="primary" />
+                {t('settings.components.verge.basic.fields.newYearDecor')}
+              </Box>
+            }
+            secondary={t('settings.components.verge.basic.hints.newYearDecor')}
+          >
+            <GuardState
+              value={enable_new_year_decor ?? true}
+              valueProps="checked"
+              onCatch={onError}
+              onFormat={(_e: any, checked: boolean) => checked}
+              onChange={(checked) =>
+                onChangeData({ enable_new_year_decor: checked })
+              }
+              onGuard={(checked) =>
+                patchVerge({ enable_new_year_decor: checked })
+              }
+            >
+              <Switch edge="end" />
             </GuardState>
           </SettingItem>
 

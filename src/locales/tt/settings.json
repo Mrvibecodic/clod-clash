@@ -228,7 +228,8 @@
           "advancedMode": "Advanced mode",
           "subNotifications": "Subscription notifications",
           "deviceIdentity": "Device identification",
-          "windowFitContent": "Тәрәзәне эчтәлеккә җайлау"
+          "windowFitContent": "Тәрәзәне эчтәлеккә җайлау",
+          "newYearDecor": "New Year decorations"
         },
         "options": {
           "sysproxy": "System proxy",
@@ -237,7 +238,8 @@
         "hints": {
           "subNotifications": "Warn about the subscription running out of traffic or time. Off silences these alerts regardless of the provider settings.",
           "deviceIdentity": "Sends a hashed device id (x-hwid) with every subscription request so the provider can enforce its device limit. The raw machine id never leaves the device. Turning it off may make the provider refuse the subscription.",
-          "windowFitContent": "Тәрәзә биеклеген эчтәлеккә карап җайлый, шуңа күрә берни дә тәгәрәтү тасмасы артында калмый. Тәрәзә зурлыгын кул белән үзгәрткәч, җайлау сүнә һәм сезнең зурлык саклана."
+          "windowFitContent": "Тәрәзә биеклеген эчтәлеккә карап җайлый, шуңа күрә берни дә тәгәрәтү тасмасы артында калмый. Тәрәзә зурлыгын кул белән үзгәрткәч, җайлау сүнә һәм сезнең зурлык саклана.",
+          "newYearDecor": "From December 1 to January 31: tray icon, loading screen and home screen decorations"
         }
       },
       "advanced": {
