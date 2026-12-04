@@ -45,17 +45,28 @@ pub const WINDOW_INITIAL_SCRIPT: &str = r##"
         initialTheme = "light";
     }
 
+    const whenRoot = (apply) => {
+        if (document.documentElement) {
+            apply(document.documentElement);
+            return;
+        }
+        new MutationObserver((_, observer) => {
+            if (!document.documentElement) return;
+            observer.disconnect();
+            apply(document.documentElement);
+        }).observe(document, { childList: true });
+    };
+
     const applyInitialTheme = (theme) => {
         const isDark = theme === "dark";
-        const root = document.documentElement;
         const bgColor = isDark ? initialColors.darkBg : initialColors.lightBg;
         const textColor = isDark ? "#ffffff" : "#333";
-        if (root) {
+        whenRoot((root) => {
             root.style.setProperty("--bg-color", bgColor);
             root.style.setProperty("--text-color", textColor);
             root.style.colorScheme = isDark ? "dark" : "light";
             root.style.color = textColor;
-        }
+        });
         const paintBody = () => {
             if (!document.body) return;
             document.body.style.color = textColor;
@@ -71,18 +82,9 @@ pub const WINDOW_INITIAL_SCRIPT: &str = r##"
     applyInitialTheme(initialTheme);
 
     if (window.__CLOD_NEW_YEAR) {
-        const markNewYear = () => {
-            document.documentElement.dataset.newYear = "";
-        };
-        if (document.documentElement) {
-            markNewYear();
-        } else {
-            new MutationObserver((_, observer) => {
-                if (!document.documentElement) return;
-                observer.disconnect();
-                markNewYear();
-            }).observe(document, { childList: true });
-        }
+        whenRoot((root) => {
+            root.dataset.newYear = "";
+        });
     }
 
     console.log('[Tauri] скрипт инициализации окна выполнен');

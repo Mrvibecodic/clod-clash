@@ -12,10 +12,10 @@ use crate::{
 };
 use clash_verge_logging::{Type, logging, logging_error};
 
-const DARK_BACKGROUND_COLOR: Color = Color(46, 48, 61, 255);
-const LIGHT_BACKGROUND_COLOR: Color = Color(245, 245, 245, 255);
-const DARK_BACKGROUND_HEX: &str = "#2E303D";
-const LIGHT_BACKGROUND_HEX: &str = "#F5F5F5";
+const DARK_BACKGROUND_COLOR: Color = Color(14, 17, 22, 255);
+const LIGHT_BACKGROUND_COLOR: Color = Color(241, 244, 249, 255);
+const DARK_BACKGROUND_HEX: &str = "#0E1116";
+const LIGHT_BACKGROUND_HEX: &str = "#F1F4F9";
 
 const MINIMAL_WIDTH: f64 = 520.0;
 const MINIMAL_HEIGHT: f64 = 520.0;
