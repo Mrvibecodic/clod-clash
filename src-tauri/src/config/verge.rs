@@ -214,6 +214,9 @@ pub struct IVerge {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enable_sub_notifications: Option<bool>,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enable_new_year_decor: Option<bool>,
 }
 
 #[derive(Default, Debug, Clone, Deserialize, Serialize)]
@@ -570,6 +573,7 @@ impl IVerge {
         patch!(window_fit_content);
         patch!(home_tool_shortcuts);
         patch!(enable_sub_notifications);
+        patch!(enable_new_year_decor);
     }
 
     pub const fn get_singleton_port() -> u16 {

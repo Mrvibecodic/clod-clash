@@ -198,6 +198,7 @@ fn determine_update_flags(patch: &IVerge) -> UpdateFlags {
         || tun_tray_icon.is_some()
         || tray_icon.is_some()
         || enable_tray_speed.is_some()
+        || patch.enable_new_year_decor.is_some()
     {
         update_flags.insert(UpdateFlags::SYSTRAY_ICON);
     }
@@ -673,6 +674,21 @@ mod tests {
         ] {
             assert!(
                 super::determine_update_flags(&patch).contains(super::UpdateFlags::GROUP_SYS_TRAY),
+                "{patch:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_new_year_switch_redraws_the_tray_icon() {
+        use crate::config::IVerge;
+        for enabled in [true, false] {
+            let patch = IVerge {
+                enable_new_year_decor: Some(enabled),
+                ..IVerge::default()
+            };
+            assert!(
+                super::determine_update_flags(&patch).contains(super::UpdateFlags::SYSTRAY_ICON),
                 "{patch:?}"
             );
         }

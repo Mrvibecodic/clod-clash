@@ -125,6 +125,7 @@ struct Draws {
 pub struct Tray {
     limiter: SystemLimiter,
     shown_system_proxy: ShownSystemProxy,
+    season_when_drawn: AtomicBool,
     draws: Draws,
     #[cfg(target_os = "linux")]
     activate_limiter: SystemLimiter,
@@ -136,9 +137,17 @@ fn core_is_down() -> bool {
     crate::core::CoreManager::global().is_down()
 }
 
+struct ChosenIcon<'a> {
+    system_proxy: bool,
+    new_year: bool,
+    bytes: Cow<'a, [u8]>,
+}
+
 impl TrayState {
-    /// Значок и то, стоял ли в системе наш прокси, когда значок выбирали.
-    async fn get_tray_icon(verge: &IVerge) -> (bool, Cow<'_, [u8]>) {
+    /// Значок и то, стоял ли в системе наш прокси и шёл ли новогодний сезон,
+    /// когда значок выбирали.
+    async fn get_tray_icon(verge: &IVerge) -> ChosenIcon<'_> {
+        let new_year = crate::utils::new_year::decor_now(verge);
         let tun_mode = feat::tun::is_active_with(verge.enable_tun_mode.unwrap_or(false));
         let system_proxy = Sysopt::global().our_proxy_is_on().await;
         let kind = if core_is_down() {
@@ -150,10 +159,14 @@ impl TrayState {
         } else {
             IconKind::Common
         };
-        (system_proxy, Self::load_icon(verge, kind).await.1)
+        ChosenIcon {
+            system_proxy,
+            new_year,
+            bytes: Self::load_icon(verge, kind, new_year).await.1,
+        }
     }
 
-    async fn load_icon(verge: &IVerge, kind: IconKind) -> (bool, Cow<'_, [u8]>) {
+    async fn load_icon(verge: &IVerge, kind: IconKind, new_year: bool) -> (bool, Cow<'_, [u8]>) {
         let (custom_enabled, icon_name) = match kind {
             IconKind::Common => (verge.common_tray_icon.unwrap_or(false), "common"),
             IconKind::SysProxy => (verge.sysproxy_tray_icon.unwrap_or(false), "sysproxy"),
@@ -168,24 +181,25 @@ impl TrayState {
             return (true, Cow::Owned(data));
         }
 
-        Self::default_icon(verge, kind)
+        Self::default_icon(verge, kind, new_year)
     }
 
     #[allow(clippy::missing_const_for_fn)]
-    fn default_icon(verge: &IVerge, kind: IconKind) -> (bool, Cow<'_, [u8]>) {
+    fn default_icon(verge: &IVerge, kind: IconKind, new_year: bool) -> (bool, Cow<'_, [u8]>) {
         #[cfg(target_os = "macos")]
         {
             let is_mono = verge.tray_icon.as_deref().unwrap_or("monochrome") == "monochrome";
             if is_mono {
                 return (
                     false,
-                    match kind {
-                        IconKind::Common => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-mono.ico")),
-                        IconKind::SysProxy => {
-                            Cow::Borrowed(include_bytes!("../../../icons/tray-icon-sys-mono-new.ico"))
-                        }
-                        IconKind::Tun => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-tun-mono-new.ico")),
-                    },
+                    Cow::Borrowed(match (kind, new_year) {
+                        (IconKind::Common, false) => include_bytes!("../../../icons/tray-icon-mono.ico"),
+                        (IconKind::SysProxy, false) => include_bytes!("../../../icons/tray-icon-sys-mono-new.ico"),
+                        (IconKind::Tun, false) => include_bytes!("../../../icons/tray-icon-tun-mono-new.ico"),
+                        (IconKind::Common, true) => include_bytes!("../../../icons/tray-icon-mono-newyear.ico"),
+                        (IconKind::SysProxy, true) => include_bytes!("../../../icons/tray-icon-sys-mono-newyear.ico"),
+                        (IconKind::Tun, true) => include_bytes!("../../../icons/tray-icon-tun-mono-newyear.ico"),
+                    }),
                 );
             }
         }
@@ -195,11 +209,14 @@ impl TrayState {
 
         (
             false,
-            match kind {
-                IconKind::Common => Cow::Borrowed(include_bytes!("../../../icons/tray-icon.ico")),
-                IconKind::SysProxy => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-sys.ico")),
-                IconKind::Tun => Cow::Borrowed(include_bytes!("../../../icons/tray-icon-tun.ico")),
-            },
+            Cow::Borrowed(match (kind, new_year) {
+                (IconKind::Common, false) => include_bytes!("../../../icons/tray-icon.ico"),
+                (IconKind::SysProxy, false) => include_bytes!("../../../icons/tray-icon-sys.ico"),
+                (IconKind::Tun, false) => include_bytes!("../../../icons/tray-icon-tun.ico"),
+                (IconKind::Common, true) => include_bytes!("../../../icons/tray-icon-newyear.ico"),
+                (IconKind::SysProxy, true) => include_bytes!("../../../icons/tray-icon-sys-newyear.ico"),
+                (IconKind::Tun, true) => include_bytes!("../../../icons/tray-icon-tun-newyear.ico"),
+            }),
         )
     }
 }
@@ -210,6 +227,7 @@ impl Default for Tray {
         Self {
             limiter: Limiter::new(Duration::from_millis(TRAY_CLICK_DEBOUNCE_MS), SystemClock),
             shown_system_proxy: ShownSystemProxy::default(),
+            season_when_drawn: AtomicBool::new(false),
             draws: Draws::default(),
             #[cfg(target_os = "linux")]
             activate_limiter: Limiter::new(Duration::from_millis(TRAY_CLICK_DEBOUNCE_MS), SystemClock),
@@ -429,12 +447,17 @@ impl Tray {
         };
 
         let ticket = self.draws.icon.ticket();
-        let (system_proxy, icon_bytes) = TrayState::get_tray_icon(verge).await;
+        let ChosenIcon {
+            system_proxy,
+            new_year,
+            bytes: icon_bytes,
+        } = TrayState::get_tray_icon(verge).await;
 
         self.draws
             .icon
             .show_if_newest(ticket, async {
                 self.shown_system_proxy.icon.store(system_proxy, Ordering::Relaxed);
+                self.season_when_drawn.store(new_year, Ordering::Relaxed);
                 #[cfg(target_os = "linux")]
                 if ksni_active() {
                     linux::update_icon(&icon_bytes).await;
@@ -613,8 +636,13 @@ impl Tray {
 
         let verge = Config::verge().await.data_arc();
 
-        let (system_proxy, icon_bytes) = TrayState::get_tray_icon(&verge).await;
+        let ChosenIcon {
+            system_proxy,
+            new_year,
+            bytes: icon_bytes,
+        } = TrayState::get_tray_icon(&verge).await;
         self.shown_system_proxy.icon.store(system_proxy, Ordering::Relaxed);
+        self.season_when_drawn.store(new_year, Ordering::Relaxed);
 
         #[cfg(target_os = "linux")]
         if linux::create_tray(&icon_bytes).await || app_handle.tray_by_id(TRAY_ID).is_some() {
@@ -1189,7 +1217,8 @@ fn handle_primary_click() {
 /// тике сторожа среды, а там, где значок сообщает о наведении мыши (Windows,
 /// macOS), ещё и перед открытием меню. Сверка — с каждым из трёх элементов:
 /// меню обновляется чаще и само по себе значок и подсказку не чинит. Одна
-/// сверка за раз: зависшее чтение системы не копит за собой новые.
+/// сверка за раз: зависшее чтение системы не копит за собой новые. На том же
+/// тике значок узнаёт о начале и конце новогоднего сезона.
 pub fn catch_up_with_the_system_proxy() {
     static CATCHING_UP: AtomicBool = AtomicBool::new(false);
     if handle::Handle::global().is_exiting() || CATCHING_UP.swap(true, Ordering::AcqRel) {
@@ -1198,9 +1227,11 @@ pub fn catch_up_with_the_system_proxy() {
     AsyncHandler::spawn(|| async {
         let _done = scopeguard::guard((), |()| CATCHING_UP.store(false, Ordering::Release));
         let tray = Tray::global();
+        let new_year = crate::utils::new_year::decor_now(&Config::verge().await.data_arc());
         if tray
             .shown_system_proxy
             .agree_with(Sysopt::global().our_proxy_is_on().await)
+            && tray.season_when_drawn.load(Ordering::Relaxed) == new_year
         {
             return;
         }
