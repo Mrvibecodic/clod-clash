@@ -27,7 +27,9 @@
           "noResolve": "해석 안함"
         },
         "actions": {
-          "add": "규칙 추가"
+          "add": "규칙 추가",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "규칙 조건 필요",
@@ -43,6 +45,7 @@
         },
         "example": "예: {{example}}",
         "preview": "추가될 규칙",
+        "previewEdit": "Will become",
         "previewValue": "값",
         "policyGroups": {
           "groups": "구독 그룹",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "빼기",
           "delete": "구독에서 삭제",
-          "restore": "복원"
+          "restore": "복원",
+          "edit": "Edit"
         }
       },
       "footer": {

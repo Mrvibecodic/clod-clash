@@ -27,7 +27,9 @@
           "noResolve": "跳过 DNS 解析"
         },
         "actions": {
-          "add": "添加规则"
+          "add": "添加规则",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "规则条件缺失",
@@ -43,6 +45,7 @@
         },
         "example": "示例：{{example}}",
         "preview": "将要添加",
+        "previewEdit": "Will become",
         "previewValue": "值",
         "policyGroups": {
           "groups": "订阅中的分组",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "移除",
           "delete": "从订阅中删除",
-          "restore": "恢复"
+          "restore": "恢复",
+          "edit": "Edit"
         }
       },
       "footer": {

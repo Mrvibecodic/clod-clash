@@ -27,7 +27,9 @@
           "noResolve": "Tidak Menyelesaikan"
         },
         "actions": {
-          "add": "Tambah aturan"
+          "add": "Tambah aturan",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "Kondisi Aturan Diperlukan",
@@ -43,6 +45,7 @@
         },
         "example": "Contoh: {{example}}",
         "preview": "Akan ditambahkan",
+        "previewEdit": "Will become",
         "previewValue": "nilai",
         "policyGroups": {
           "groups": "Grup langganan",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "Lepas",
           "delete": "Hapus dari langganan",
-          "restore": "Pulihkan"
+          "restore": "Pulihkan",
+          "edit": "Edit"
         }
       },
       "footer": {

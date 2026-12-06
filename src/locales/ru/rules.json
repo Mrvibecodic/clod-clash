@@ -27,7 +27,9 @@
           "noResolve": "Не узнавать IP через DNS"
         },
         "actions": {
-          "add": "Добавить правило"
+          "add": "Добавить правило",
+          "saveEdit": "Сохранить правило",
+          "cancelEdit": "Отменить изменение"
         },
         "validation": {
           "conditionRequired": "Введите значение",
@@ -43,6 +45,7 @@
         },
         "example": "Пример: {{example}}",
         "preview": "Будет добавлено",
+        "previewEdit": "Станет так",
         "previewValue": "значение",
         "policyGroups": {
           "groups": "Группы подписки",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "Убрать",
           "delete": "Удалить из подписки",
-          "restore": "Вернуть"
+          "restore": "Вернуть",
+          "edit": "Изменить"
         }
       },
       "footer": {

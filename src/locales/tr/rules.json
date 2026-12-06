@@ -27,7 +27,9 @@
           "noResolve": "Çözümleme Yok"
         },
         "actions": {
-          "add": "Kural ekle"
+          "add": "Kural ekle",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "Kural Koşulu Gerekli",
@@ -43,6 +45,7 @@
         },
         "example": "Örnek: {{example}}",
         "preview": "Eklenecek",
+        "previewEdit": "Will become",
         "previewValue": "değer",
         "policyGroups": {
           "groups": "Abonelik grupları",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "Kaldır",
           "delete": "Abonelikten sil",
-          "restore": "Geri al"
+          "restore": "Geri al",
+          "edit": "Edit"
         }
       },
       "footer": {

@@ -27,7 +27,9 @@
           "noResolve": "No Resolve"
         },
         "actions": {
-          "add": "Add rule"
+          "add": "Add rule",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "Rule Condition Required",
@@ -43,6 +45,7 @@
         },
         "example": "Example: {{example}}",
         "preview": "Will be added",
+        "previewEdit": "Will become",
         "previewValue": "value",
         "policyGroups": {
           "groups": "Subscription groups",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "Remove",
           "delete": "Delete from subscription",
-          "restore": "Restore"
+          "restore": "Restore",
+          "edit": "Edit"
         }
       },
       "footer": {

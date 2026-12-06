@@ -27,7 +27,9 @@
           "noResolve": "DNS解決をスキップ"
         },
         "actions": {
-          "add": "ルールを追加"
+          "add": "ルールを追加",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "ルール条件が必要です",
@@ -43,6 +45,7 @@
         },
         "example": "例：{{example}}",
         "preview": "追加される内容",
+        "previewEdit": "Will become",
         "previewValue": "値",
         "policyGroups": {
           "groups": "サブスクリプションのグループ",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "外す",
           "delete": "サブスクリプションから削除",
-          "restore": "元に戻す"
+          "restore": "元に戻す",
+          "edit": "Edit"
         }
       },
       "footer": {

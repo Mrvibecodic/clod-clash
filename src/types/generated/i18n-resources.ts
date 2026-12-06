@@ -643,6 +643,8 @@ export interface TranslationResources {
           form: {
             actions: {
               add: string
+              cancelEdit: string
+              saveEdit: string
             }
             example: string
             labels: {
@@ -663,6 +665,7 @@ export interface TranslationResources {
               prependHint: string
             }
             preview: string
+            previewEdit: string
             previewValue: string
             toggles: {
               noResolve: string
@@ -677,6 +680,7 @@ export interface TranslationResources {
           list: {
             actions: {
               delete: string
+              edit: string
               remove: string
               restore: string
             }

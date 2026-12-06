@@ -27,7 +27,9 @@
           "noResolve": "لا يوجد حل"
         },
         "actions": {
-          "add": "إضافة قاعدة"
+          "add": "إضافة قاعدة",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "شرط القاعدة مطلوب",
@@ -43,6 +45,7 @@
         },
         "example": "مثال: {{example}}",
         "preview": "ستُضاف",
+        "previewEdit": "Will become",
         "previewValue": "القيمة",
         "policyGroups": {
           "groups": "مجموعات الاشتراك",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "إزالة",
           "delete": "حذف من الاشتراك",
-          "restore": "استعادة"
+          "restore": "استعادة",
+          "edit": "Edit"
         }
       },
       "footer": {

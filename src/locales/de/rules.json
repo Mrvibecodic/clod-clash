@@ -27,7 +27,9 @@
           "noResolve": "DNS-Auflösung überspringen"
         },
         "actions": {
-          "add": "Regel hinzufügen"
+          "add": "Regel hinzufügen",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "Regelbedingung fehlt",
@@ -43,6 +45,7 @@
         },
         "example": "Beispiel: {{example}}",
         "preview": "Wird hinzugefügt",
+        "previewEdit": "Will become",
         "previewValue": "Wert",
         "policyGroups": {
           "groups": "Gruppen des Abonnements",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "Entfernen",
           "delete": "Aus dem Abonnement löschen",
-          "restore": "Wiederherstellen"
+          "restore": "Wiederherstellen",
+          "edit": "Edit"
         }
       },
       "footer": {

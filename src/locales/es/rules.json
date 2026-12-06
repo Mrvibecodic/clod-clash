@@ -27,7 +27,9 @@
           "noResolve": "Omitir resolución DNS"
         },
         "actions": {
-          "add": "Añadir regla"
+          "add": "Añadir regla",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "Falta la condición de la regla",
@@ -43,6 +45,7 @@
         },
         "example": "Ejemplo: {{example}}",
         "preview": "Se añadirá",
+        "previewEdit": "Will become",
         "previewValue": "valor",
         "policyGroups": {
           "groups": "Grupos de la suscripción",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "Quitar",
           "delete": "Eliminar de la suscripción",
-          "restore": "Restaurar"
+          "restore": "Restaurar",
+          "edit": "Edit"
         }
       },
       "footer": {

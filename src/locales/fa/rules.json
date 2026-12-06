@@ -27,7 +27,9 @@
           "noResolve": "بدون حل"
         },
         "actions": {
-          "add": "افزودن قانون"
+          "add": "افزودن قانون",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "شرط قانون الزامی است",
@@ -43,6 +45,7 @@
         },
         "example": "نمونه: {{example}}",
         "preview": "افزوده می‌شود",
+        "previewEdit": "Will become",
         "previewValue": "مقدار",
         "policyGroups": {
           "groups": "گروه‌های اشتراک",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "برداشتن",
           "delete": "حذف از اشتراک",
-          "restore": "بازگرداندن"
+          "restore": "بازگرداندن",
+          "edit": "Edit"
         }
       },
       "footer": {

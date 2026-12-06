@@ -27,7 +27,9 @@
           "noResolve": "Резолвсыз"
         },
         "actions": {
-          "add": "Кагыйдә өстәү"
+          "add": "Кагыйдә өстәү",
+          "saveEdit": "Save rule",
+          "cancelEdit": "Cancel editing"
         },
         "validation": {
           "conditionRequired": "Кагыйдә шарты кирәк",
@@ -43,6 +45,7 @@
         },
         "example": "Мисал: {{example}}",
         "preview": "Өстәләчәк",
+        "previewEdit": "Will become",
         "previewValue": "кыйммәт",
         "policyGroups": {
           "groups": "Язылу төркемнәре",
@@ -156,7 +159,8 @@
         "actions": {
           "remove": "Алу",
           "delete": "Язылудан бетерү",
-          "restore": "Кайтару"
+          "restore": "Кайтару",
+          "edit": "Edit"
         }
       },
       "footer": {

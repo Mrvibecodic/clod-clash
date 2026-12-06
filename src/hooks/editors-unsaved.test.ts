@@ -44,9 +44,10 @@ describe('окна с несохранённым', () => {
       rules,
       /\{visualization && changes \? \(\s*dirty \|\| pendingRule \? \(/,
     )
+    assert.match(rules, /onClick=\{\(\) => \{\s*reset\(\)\s*stopEditing\(\)/)
     assert.match(
       rules,
-      /onClick=\{\(\) => \{\s*reset\(\)\s*setRuleContent\(''\)\s*setTried\(false\)/,
+      /const stopEditing = \(\) => \{\s*if \(editing\) setPosition\(addPosition\)\s*setEditing\(null\)\s*setRuleContent\(''\)\s*setTried\(false\)/,
     )
     assert.match(
       rules,

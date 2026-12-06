@@ -8,7 +8,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { AddRounded } from '@mui/icons-material'
+import { AddRounded, CheckRounded } from '@mui/icons-material'
 import {
   Autocomplete,
   Box,
@@ -32,6 +32,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -42,10 +43,12 @@ import {
   FormField,
   MonacoEditor,
   StickyVirtualList,
+  type StickyVirtualListHandle,
 } from '@/components/base'
 import { EditorModeSwitch } from '@/components/profile/editor-mode-switch'
 import { ReadFailureNote } from '@/components/profile/read-failure-note'
 import { RuleItem } from '@/components/profile/rule-item'
+import { isEditableRule, RULE_TYPES } from '@/components/profile/rule-shapes'
 import { useSeqDocument } from '@/hooks/use-seq-document'
 import { NARROW } from '@/pages/_theme'
 import { readProfileFile } from '@/services/cmds'
@@ -53,12 +56,19 @@ import { showNotice } from '@/services/notice-service'
 import type { TranslationKey } from '@/types/generated/i18n-keys'
 import { dismissUnlessDirty } from '@/utils/dialog-dismiss'
 import type { EditorReadFailure } from '@/utils/editor-save'
-import getSystem from '@/utils/get-system'
-import { isValidIpCidr } from '@/utils/network'
 import { readEachFile } from '@/utils/profile-files'
 import { BUILTIN_RULE_POLICIES } from '@/utils/proxy-groups'
+import {
+  buildRule,
+  isDuplicateRule,
+  placeRule,
+  type RuleEdit,
+  type RulePosition,
+  ruleForm,
+  ruleValue,
+  splitRule,
+} from '@/utils/rule-edit'
 import { isBuiltinPolicy, policyName, ruleTypeName } from '@/utils/rule-labels'
-import { isNetwork, isPortList, normalizeNetwork } from '@/utils/rule-values'
 import { applySeq } from '@/utils/seq-apply'
 import { EMPTY_SEQ_LISTS } from '@/utils/seq-unsaved'
 import { parseYamlSafe } from '@/utils/yaml'
@@ -69,227 +79,19 @@ interface Props {
   profileUid: string
   property: string
   open: boolean
+  /** Своё правило, которое открыть сразу в форме. */
+  editRule?: RuleEdit
   onClose: () => void
 }
 
-type RuleGroup =
-  | 'domain'
-  | 'ip'
-  | 'source'
-  | 'port'
-  | 'process'
-  | 'inbound'
-  | 'logic'
-  | 'other'
-
-// Порядок — по группам: список типов показывает их с заголовками групп.
-const rules: {
-  name: string
-  group: RuleGroup
-  required?: boolean
-  example?: string
-  noResolve?: boolean
-  validator?: (value: string) => boolean
-  invalidKey?: TranslationKey
-  normalize?: (value: string) => string
-}[] = [
-  {
-    name: 'DOMAIN',
-    group: 'domain',
-    example: 'example.com',
-  },
-  {
-    name: 'DOMAIN-SUFFIX',
-    group: 'domain',
-    example: 'example.com',
-  },
-  {
-    name: 'DOMAIN-KEYWORD',
-    group: 'domain',
-    example: 'example',
-  },
-  {
-    name: 'DOMAIN-REGEX',
-    group: 'domain',
-    example: 'example.*',
-  },
-  {
-    name: 'GEOSITE',
-    group: 'domain',
-    example: 'youtube',
-  },
-  {
-    name: 'IP-CIDR',
-    group: 'ip',
-    example: '127.0.0.0/8',
-    noResolve: true,
-    validator: isValidIpCidr,
-  },
-  {
-    name: 'IP-CIDR6',
-    group: 'ip',
-    example: '2620:0:2d0:200::7/32',
-    noResolve: true,
-    validator: isValidIpCidr,
-  },
-  {
-    name: 'IP-SUFFIX',
-    group: 'ip',
-    example: '8.8.8.8/24',
-    noResolve: true,
-    validator: isValidIpCidr,
-  },
-  {
-    name: 'IP-ASN',
-    group: 'ip',
-    example: '13335',
-    noResolve: true,
-    validator: (value) => (+value ? true : false),
-  },
-  {
-    name: 'GEOIP',
-    group: 'ip',
-    example: 'CN',
-    noResolve: true,
-  },
-  {
-    name: 'SRC-IP-CIDR',
-    group: 'source',
-    example: '192.168.1.201/32',
-    validator: isValidIpCidr,
-  },
-  {
-    name: 'SRC-IP-SUFFIX',
-    group: 'source',
-    example: '192.168.1.201/8',
-    validator: isValidIpCidr,
-  },
-  {
-    name: 'SRC-IP-ASN',
-    group: 'source',
-    example: '9808',
-    validator: (value) => (+value ? true : false),
-  },
-  {
-    name: 'SRC-GEOIP',
-    group: 'source',
-    example: 'CN',
-  },
-  {
-    name: 'SRC-PORT',
-    group: 'source',
-    example: '7777',
-    validator: isPortList,
-    invalidKey: 'rules.modals.editor.form.validation.invalidPort',
-  },
-  {
-    name: 'DST-PORT',
-    group: 'port',
-    example: '80',
-    validator: isPortList,
-    invalidKey: 'rules.modals.editor.form.validation.invalidPort',
-  },
-  {
-    name: 'IN-PORT',
-    group: 'port',
-    example: '7897',
-    validator: isPortList,
-    invalidKey: 'rules.modals.editor.form.validation.invalidPort',
-  },
-  {
-    name: 'NETWORK',
-    group: 'port',
-    example: 'udp',
-    validator: isNetwork,
-    normalize: normalizeNetwork,
-  },
-  {
-    name: 'DSCP',
-    group: 'port',
-    example: '4',
-  },
-  {
-    name: 'PROCESS-NAME',
-    group: 'process',
-    example: getSystem() === 'windows' ? 'chrome.exe' : 'curl',
-  },
-  {
-    name: 'PROCESS-PATH',
-    group: 'process',
-    example:
-      getSystem() === 'windows'
-        ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
-        : '/usr/bin/wget',
-  },
-  {
-    name: 'PROCESS-NAME-REGEX',
-    group: 'process',
-    example: '.*telegram.*',
-  },
-  {
-    name: 'PROCESS-PATH-REGEX',
-    group: 'process',
-    example:
-      getSystem() === 'windows' ? '(?i).*Application\\chrome.*' : '.*bin/wget',
-  },
-  {
-    name: 'UID',
-    group: 'process',
-    example: '1001',
-    validator: (value) => (+value ? true : false),
-  },
-  {
-    name: 'IN-TYPE',
-    group: 'inbound',
-    example: 'SOCKS/HTTP',
-  },
-  {
-    name: 'IN-USER',
-    group: 'inbound',
-    example: 'mihomo',
-  },
-  {
-    name: 'IN-NAME',
-    group: 'inbound',
-    example: 'ss',
-  },
-  {
-    name: 'RULE-SET',
-    group: 'logic',
-    example: 'providername',
-    noResolve: true,
-  },
-  {
-    name: 'SUB-RULE',
-    group: 'logic',
-    example: '(NETWORK,tcp)',
-  },
-  {
-    name: 'AND',
-    group: 'logic',
-    example: '((DOMAIN,baidu.com),(NETWORK,UDP))',
-  },
-  {
-    name: 'OR',
-    group: 'logic',
-    example: '((NETWORK,UDP),(DOMAIN,baidu.com))',
-  },
-  {
-    name: 'NOT',
-    group: 'logic',
-    example: '((DOMAIN,baidu.com))',
-  },
-  {
-    name: 'MATCH',
-    group: 'other',
-    required: false,
-  },
-]
-
 const isRule = (item: unknown) => typeof item === 'string'
 
-type RuleType = (typeof rules)[number]
-type Position = 'prepend' | 'append'
+// Значение правила, открытого на правку, — среди вариантов, даже если списка
+// ещё нет или в нём такого имени уже нет.
+const withCurrent = (options: string[], value: string) =>
+  !value || options.includes(value) ? options : [...options, value]
+
+type RuleType = (typeof RULE_TYPES)[number]
 type Section = 'prepend' | 'original' | 'append'
 // Заголовки разделов — отдельные строки списка: они залипают вверху, пока
 // раздел на экране.
@@ -338,7 +140,8 @@ const SectionHeader = ({
 )
 
 export const RulesEditorViewer = (props: Props) => {
-  const { groupsUid, mergeUid, profileUid, property, open, onClose } = props
+  const { groupsUid, mergeUid, profileUid, property, open, editRule, onClose } =
+    props
   const { t } = useTranslation()
 
   const {
@@ -362,18 +165,30 @@ export const RulesEditorViewer = (props: Props) => {
   const [match, setMatch] = useState(() => (_: string) => true)
   const [searching, setSearching] = useState(false)
 
-  const [ruleType, setRuleType] = useState<RuleType>(rules[0])
-  const [ruleContent, setRuleContent] = useState('')
-  const [noResolve, setNoResolve] = useState(false)
-  const [proxyPolicy, setProxyPolicy] = useState<string>(
-    BUILTIN_RULE_POLICIES[0],
+  const [opened] = useState(() => {
+    const form = editRule ? ruleForm(editRule.rule, RULE_TYPES) : null
+    return form && editRule ? { form, edit: editRule } : null
+  })
+  const [ruleType, setRuleType] = useState<RuleType>(
+    opened?.form.shape ?? RULE_TYPES[0],
   )
-  const [position, setPosition] = useState<Position>('prepend')
+  const [ruleContent, setRuleContent] = useState(opened?.form.content ?? '')
+  const [noResolve, setNoResolve] = useState(opened?.form.noResolve ?? false)
+  const [proxyPolicy, setProxyPolicy] = useState<string>(
+    opened?.form.policy ?? BUILTIN_RULE_POLICIES[0],
+  )
+  const [position, setPosition] = useState<RulePosition>(
+    opened?.edit.position ?? 'prepend',
+  )
+  const [editing, setEditing] = useState<RuleEdit | null>(opened?.edit ?? null)
+  // Место для новых правил, выбранное до правки: правка его не меняет.
+  const [addPosition, setAddPosition] = useState<RulePosition>('prepend')
   const [tried, setTried] = useState(false)
   const [proxyPolicyList, setProxyPolicyList] = useState<string[]>([])
   const [ruleList, setRuleList] = useState<string[]>([])
   const [ruleSetList, setRuleSetList] = useState<string[]>([])
   const [subRuleList, setSubRuleList] = useState<string[]>([])
+  const [profileLoaded, setProfileLoaded] = useState(false)
   const [readFailure, setReadFailure] = useState<EditorReadFailure | null>(null)
 
   const filteredPrependSeq = useMemo(
@@ -457,8 +272,40 @@ export const RulesEditorViewer = (props: Props) => {
     }
   }
 
+  const stopEditing = () => {
+    if (editing) setPosition(addPosition)
+    setEditing(null)
+    setRuleContent('')
+    setTried(false)
+  }
+
+  const startEditing = (kind: RulePosition, item: string) => {
+    const form = ruleForm(item, RULE_TYPES)
+    if (!form || isEdited(kind, item)) return
+    // Набранное в форме не пропадает: встаёт в список, как по кнопке формы.
+    if (pendingRule) {
+      if (ruleError) {
+        setTried(true)
+        return
+      }
+      setPrependSeq(nextPrepend)
+      setAppendSeq(nextAppend)
+    }
+    if (!editing) setAddPosition(position)
+    setRuleType(form.shape)
+    setRuleContent(form.content)
+    setProxyPolicy(form.policy)
+    setNoResolve(form.noResolve)
+    setPosition(kind)
+    setEditing({ position: kind, rule: item })
+    setTried(false)
+  }
+
+  const isEdited = (kind: RulePosition, item: string) =>
+    editing?.position === kind && editing.rule === item
+
   const renderSortable = (
-    kind: Position,
+    kind: RulePosition,
     items: string[],
     onDragEnd: (event: DragEndEvent) => void,
     onRemove: (item: string) => void,
@@ -474,7 +321,14 @@ export const RulesEditorViewer = (props: Props) => {
             key={item}
             type={kind}
             ruleRaw={item}
-            onDelete={() => onRemove(item)}
+            selected={isEdited(kind, item)}
+            onEdit={
+              isEditableRule(item) ? () => startEditing(kind, item) : undefined
+            }
+            onDelete={() => {
+              if (isEdited(kind, item)) stopEditing()
+              onRemove(item)
+            }}
           />
         ))}
       </SortableContext>
@@ -588,6 +442,7 @@ export const RulesEditorViewer = (props: Props) => {
     setRuleSetList(Object.keys(ruleSet))
     setSubRuleList(Object.keys(subRule))
     setRuleList(origin?.rules || [])
+    setProfileLoaded(true)
   }, [groupsUid, mergeUid, profileUid])
 
   useEffect(() => {
@@ -595,13 +450,21 @@ export const RulesEditorViewer = (props: Props) => {
     fetchProfile()
   }, [fetchProfile, open])
 
+  // Открыли с правилом — список прокручивается к его разделу.
+  const listRef = useRef<StickyVirtualListHandle>(null)
+  const scrollToRef = useRef(opened?.edit.position)
+  useEffect(() => {
+    const target = scrollToRef.current
+    if (!target || !ready || !profileLoaded) return
+    const index = entries.findIndex((entry) => entry.kind === target)
+    if (index < 0) return
+    scrollToRef.current = undefined
+    listRef.current?.scrollToIndex(index, { align: 'start' })
+  }, [ready, profileLoaded, entries])
+
   const required = ruleType.required ?? true
-  const value = ruleType.normalize
-    ? ruleType.normalize(ruleContent.trim())
-    : ruleContent.trim()
-  const rawRule = `${ruleType.name}${required && value ? ',' + value : ''},${proxyPolicy}${
-    ruleType.noResolve && noResolve ? ',no-resolve' : ''
-  }`
+  const value = ruleValue(ruleType, ruleContent)
+  const rawRule = buildRule(ruleType, ruleContent, proxyPolicy, noResolve)
   const ruleError =
     required && !value
       ? t('rules.modals.editor.form.validation.conditionRequired')
@@ -610,34 +473,46 @@ export const RulesEditorViewer = (props: Props) => {
             ruleType.invalidKey ??
               'rules.modals.editor.form.validation.invalidRule',
           )
-        : prependSeq.includes(rawRule) || appendSeq.includes(rawRule)
+        : isDuplicateRule(
+              { prepend: prependSeq, append: appendSeq },
+              rawRule,
+              editing,
+            )
           ? t('rules.modals.editor.form.validation.duplicate')
           : null
   const showError = tried && ruleError !== null
-  const pendingRule = visualization && required && value !== ''
+  // Правка, которую не довели кнопкой формы, сохраняется вместе со списком.
+  const edited =
+    editing !== null &&
+    (rawRule !== editing.rule || position !== editing.position)
+  const pendingRule =
+    visualization && (editing ? edited : required && value !== '')
   const withPending = pendingRule && ruleError === null
-  const nextPrepend = useMemo(
+  const placed = useMemo(
     () =>
-      withPending && position === 'prepend'
-        ? [rawRule, ...prependSeq]
-        : prependSeq,
-    [withPending, position, rawRule, prependSeq],
+      withPending
+        ? placeRule(
+            { prepend: prependSeq, append: appendSeq },
+            rawRule,
+            position,
+            editing,
+          )
+        : { prepend: prependSeq, append: appendSeq },
+    [withPending, rawRule, position, editing, prependSeq, appendSeq],
   )
-  const nextAppend = useMemo(
-    () =>
-      withPending && position === 'append'
-        ? [...appendSeq, rawRule]
-        : appendSeq,
-    [withPending, position, rawRule, appendSeq],
-  )
+  const nextPrepend = placed.prepend
+  const nextAppend = placed.append
 
   const addRule = () => {
+    if (editing && !edited) {
+      stopEditing()
+      return
+    }
     setTried(true)
     if (ruleError) return
-    if (position === 'prepend') setPrependSeq([rawRule, ...prependSeq])
-    else setAppendSeq([...appendSeq, rawRule])
-    setRuleContent('')
-    setTried(false)
+    setPrependSeq(nextPrepend)
+    setAppendSeq(nextAppend)
+    stopEditing()
   }
 
   // Что изменилось относительно файла на диске: добавленное (и возвращённое
@@ -687,7 +562,12 @@ export const RulesEditorViewer = (props: Props) => {
       <Autocomplete
         size="small"
         fullWidth
-        options={ruleType.name === 'RULE-SET' ? ruleSetList : subRuleList}
+        options={withCurrent(
+          ruleType.name === 'RULE-SET' ? ruleSetList : subRuleList,
+          editing && splitRule(editing.rule).type === ruleType.name
+            ? ruleContent
+            : '',
+        )}
         value={ruleContent || null}
         onChange={(_, next) => next && setRuleContent(next)}
         renderInput={(params) => (
@@ -743,7 +623,10 @@ export const RulesEditorViewer = (props: Props) => {
           <EditorModeSwitch
             visualization={visualization}
             disabled={!ready}
-            onToggle={toggleVisualization}
+            onToggle={() => {
+              if (editing) stopEditing()
+              toggleVisualization()
+            }}
           />
         </Box>
       </DialogTitle>
@@ -791,7 +674,7 @@ export const RulesEditorViewer = (props: Props) => {
                   size="small"
                   fullWidth
                   disableClearable
-                  options={rules}
+                  options={RULE_TYPES}
                   value={ruleType}
                   groupBy={(option) =>
                     t(`rules.modals.editor.ruleGroups.${option.group}`)
@@ -896,7 +779,7 @@ export const RulesEditorViewer = (props: Props) => {
                   size="small"
                   fullWidth
                   disableClearable
-                  options={proxyPolicyList}
+                  options={withCurrent(proxyPolicyList, proxyPolicy)}
                   value={proxyPolicy}
                   groupBy={(option) =>
                     isBuiltinPolicy(option)
@@ -978,7 +861,7 @@ export const RulesEditorViewer = (props: Props) => {
                   color="primary"
                   value={position}
                   sx={{ '& .MuiToggleButton-root': { textTransform: 'none' } }}
-                  onChange={(_, next: Position | null) =>
+                  onChange={(_, next: RulePosition | null) =>
                     next && setPosition(next)
                   }
                 >
@@ -1019,7 +902,9 @@ export const RulesEditorViewer = (props: Props) => {
                   color="text.secondary"
                   sx={{ fontSize: 11.5, fontWeight: 600, mb: 0.25 }}
                 >
-                  {t('rules.modals.editor.form.preview')}
+                  {editing
+                    ? t('rules.modals.editor.form.previewEdit')
+                    : t('rules.modals.editor.form.preview')}
                 </Typography>
                 {required && !value ? (
                   <>
@@ -1037,11 +922,18 @@ export const RulesEditorViewer = (props: Props) => {
               <Button
                 fullWidth
                 variant="contained"
-                startIcon={<AddRounded />}
+                startIcon={editing ? <CheckRounded /> : <AddRounded />}
                 onClick={addRule}
               >
-                {t('rules.modals.editor.form.actions.add')}
+                {editing
+                  ? t('rules.modals.editor.form.actions.saveEdit')
+                  : t('rules.modals.editor.form.actions.add')}
               </Button>
+              {editing ? (
+                <Button fullWidth onClick={stopEditing} sx={{ mt: -0.5 }}>
+                  {t('rules.modals.editor.form.actions.cancelEdit')}
+                </Button>
+              ) : null}
             </Stack>
 
             <Stack sx={{ flex: 1, minWidth: 0, pt: 2 }}>
@@ -1086,6 +978,7 @@ export const RulesEditorViewer = (props: Props) => {
               ) : null}
               <Box sx={{ flex: 1, minHeight: 0 }}>
                 <StickyVirtualList
+                  ref={listRef}
                   items={entries}
                   isGroupItem={(entry) => entry.kind === 'header'}
                   getItemKey={(entry, index) =>
@@ -1156,8 +1049,7 @@ export const RulesEditorViewer = (props: Props) => {
                   sx={{ ml: 1 }}
                   onClick={() => {
                     reset()
-                    setRuleContent('')
-                    setTried(false)
+                    stopEditing()
                   }}
                 >
                   {t('rules.modals.editor.footer.reset')}
