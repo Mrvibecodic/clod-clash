@@ -1071,6 +1071,20 @@ Section Uninstall
 
   ${If} $UpdateMode <> 1
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+    ; Uninstall may run elevated under another account than the one whose Run entry starts the app.
+    StrCpy $R0 0
+    ${Do}
+      EnumRegKey $R1 HKU "" $R0
+      ${If} $R1 == ""
+        ${ExitDo}
+      ${EndIf}
+      StrCpy $R3 "$R1\Software\Microsoft\Windows\CurrentVersion\Run"
+      ReadRegStr $R2 HKU "$R3" "${PRODUCTNAME}"
+      ${If} $R2 == "$\"$INSTDIR\${MAINBINARYNAME}.exe$\""
+        DeleteRegValue HKU "$R3" "${PRODUCTNAME}"
+      ${EndIf}
+      IntOp $R0 $R0 + 1
+    ${Loop}
     nsExec::Exec 'schtasks /Delete /TN "${PRODUCTNAME}" /F'
     Pop $0
     nsExec::Exec 'schtasks /Delete /TN "${PRODUCTNAME} (Admin)" /F'
