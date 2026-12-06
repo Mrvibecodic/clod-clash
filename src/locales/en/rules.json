@@ -43,7 +43,9 @@
           "conditionRequired": "Rule Condition Required",
           "invalidRule": "Invalid Rule",
           "invalidPort": "A port, a range (8000-9000) or several separated by “/” (80/443)",
-          "duplicate": "This rule is already in your rules"
+          "duplicate": "This rule is already in your rules",
+          "subRuleTarget": "Pick a sub-rule from the subscription",
+          "noSubRules": "The subscription has no sub-rules"
         },
         "position": {
           "prepend": "At the top",
@@ -58,7 +60,9 @@
         "policyGroups": {
           "groups": "Subscription groups",
           "builtin": "Built-in",
-          "group": "group"
+          "subRules": "Subscription sub-rules",
+          "group": "group",
+          "subRule": "sub-rule"
         }
       },
       "ruleGroups": {

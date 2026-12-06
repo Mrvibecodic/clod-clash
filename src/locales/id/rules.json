@@ -43,7 +43,9 @@
           "conditionRequired": "Kondisi Aturan Diperlukan",
           "invalidRule": "Aturan Tidak Valid",
           "invalidPort": "A port, a range (8000-9000) or several separated by “/” (80/443)",
-          "duplicate": "Aturan ini sudah ada di aturan Anda"
+          "duplicate": "Aturan ini sudah ada di aturan Anda",
+          "subRuleTarget": "Pick a sub-rule from the subscription",
+          "noSubRules": "The subscription has no sub-rules"
         },
         "position": {
           "prepend": "Di awal",
@@ -58,7 +60,9 @@
         "policyGroups": {
           "groups": "Grup langganan",
           "builtin": "Bawaan",
-          "group": "grup"
+          "subRules": "Subscription sub-rules",
+          "group": "grup",
+          "subRule": "sub-rule"
         }
       },
       "ruleGroups": {

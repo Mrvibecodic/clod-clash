@@ -43,7 +43,9 @@
           "conditionRequired": "Кагыйдә шарты кирәк",
           "invalidRule": "Яраксыз кагыйдә",
           "invalidPort": "A port, a range (8000-9000) or several separated by “/” (80/443)",
-          "duplicate": "Мондый кагыйдә сезнең кагыйдәләрдә бар инде"
+          "duplicate": "Мондый кагыйдә сезнең кагыйдәләрдә бар инде",
+          "subRuleTarget": "Pick a sub-rule from the subscription",
+          "noSubRules": "The subscription has no sub-rules"
         },
         "position": {
           "prepend": "Башына",
@@ -58,7 +60,9 @@
         "policyGroups": {
           "groups": "Язылу төркемнәре",
           "builtin": "Эчке",
-          "group": "төркем"
+          "subRules": "Subscription sub-rules",
+          "group": "төркем",
+          "subRule": "sub-rule"
         }
       },
       "ruleGroups": {

@@ -657,6 +657,8 @@ export interface TranslationResources {
               builtin: string
               group: string
               groups: string
+              subRule: string
+              subRules: string
             }
             position: {
               append: string
@@ -675,6 +677,8 @@ export interface TranslationResources {
               duplicate: string
               invalidPort: string
               invalidRule: string
+              noSubRules: string
+              subRuleTarget: string
             }
           }
           list: {

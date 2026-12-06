@@ -43,7 +43,9 @@
           "conditionRequired": "Falta la condición de la regla",
           "invalidRule": "Regla no válida",
           "invalidPort": "A port, a range (8000-9000) or several separated by “/” (80/443)",
-          "duplicate": "Esta regla ya está en tus reglas"
+          "duplicate": "Esta regla ya está en tus reglas",
+          "subRuleTarget": "Pick a sub-rule from the subscription",
+          "noSubRules": "The subscription has no sub-rules"
         },
         "position": {
           "prepend": "Al principio",
@@ -58,7 +60,9 @@
         "policyGroups": {
           "groups": "Grupos de la suscripción",
           "builtin": "Integradas",
-          "group": "grupo"
+          "subRules": "Subscription sub-rules",
+          "group": "grupo",
+          "subRule": "sub-rule"
         }
       },
       "ruleGroups": {

@@ -86,6 +86,8 @@ interface Props {
 
 const isRule = (item: unknown) => typeof item === 'string'
 
+const SUB_RULE = 'SUB-RULE'
+
 // Значение правила, открытого на правку, — среди вариантов, даже если списка
 // ещё нет или в нём такого имени уже нет.
 const withCurrent = (options: string[], value: string) =>
@@ -174,8 +176,14 @@ export const RulesEditorViewer = (props: Props) => {
   )
   const [ruleContent, setRuleContent] = useState(opened?.form.content ?? '')
   const [noResolve, setNoResolve] = useState(opened?.form.noResolve ?? false)
-  const [proxyPolicy, setProxyPolicy] = useState<string>(
-    opened?.form.policy ?? BUILTIN_RULE_POLICIES[0],
+  // Цель SUB-RULE — подправило подписки, у остальных — группа или встроенная
+  // политика. Выбор у каждой своей: смена типа не теряет ни один из них.
+  const openedSubRule = opened?.form.shape.name === SUB_RULE
+  const [groupTarget, setGroupTarget] = useState<string>(
+    (!openedSubRule && opened?.form.policy) || BUILTIN_RULE_POLICIES[0],
+  )
+  const [subRuleTarget, setSubRuleTarget] = useState<string>(
+    (openedSubRule && opened?.form.policy) || '',
   )
   const [position, setPosition] = useState<RulePosition>(
     opened?.edit.position ?? 'prepend',
@@ -294,7 +302,8 @@ export const RulesEditorViewer = (props: Props) => {
     if (!editing) setAddPosition(position)
     setRuleType(form.shape)
     setRuleContent(form.content)
-    setProxyPolicy(form.policy)
+    if (form.shape.name === SUB_RULE) setSubRuleTarget(form.policy)
+    else setGroupTarget(form.policy)
     setNoResolve(form.noResolve)
     setPosition(kind)
     setEditing({ position: kind, rule: item })
@@ -462,10 +471,16 @@ export const RulesEditorViewer = (props: Props) => {
     listRef.current?.scrollToIndex(index, { align: 'start' })
   }, [ready, profileLoaded, entries])
 
+  const subRule = ruleType.name === SUB_RULE
+  const proxyPolicy = subRule
+    ? subRuleTarget || (subRuleList[0] ?? '')
+    : groupTarget
+  const setProxyPolicy = subRule ? setSubRuleTarget : setGroupTarget
+
   const required = ruleType.required ?? true
   const value = ruleValue(ruleType, ruleContent)
   const rawRule = buildRule(ruleType, ruleContent, proxyPolicy, noResolve)
-  const ruleError =
+  const contentError =
     required && !value
       ? t('rules.modals.editor.form.validation.conditionRequired')
       : ruleType.validator && !ruleType.validator(value)
@@ -480,7 +495,19 @@ export const RulesEditorViewer = (props: Props) => {
             )
           ? t('rules.modals.editor.form.validation.duplicate')
           : null
-  const showError = tried && ruleError !== null
+  // Подправило, на которое правило уже ссылалось, не отвергается, даже если
+  // список подписки не прочитался.
+  const targetError =
+    subRule &&
+    !subRuleList.includes(proxyPolicy) &&
+    (!editing || proxyPolicy !== splitRule(editing.rule).policy)
+      ? subRuleList.length > 0
+        ? t('rules.modals.editor.form.validation.subRuleTarget')
+        : t('rules.modals.editor.form.validation.noSubRules')
+      : null
+  const ruleError = contentError ?? targetError
+  const showError = tried && contentError !== null
+  const showTargetError = tried && targetError !== null
   // Правка, которую не довели кнопкой формы, сохраняется вместе со списком.
   const edited =
     editing !== null &&
@@ -557,13 +584,24 @@ export const RulesEditorViewer = (props: Props) => {
     }
   })
 
+  const policyLabel = (policy: string) =>
+    subRule ? policy : policyName(t, policy)
+  const policyHint = (policy: string) =>
+    !policy
+      ? ''
+      : subRule
+        ? t('rules.modals.editor.form.policyGroups.subRule')
+        : isBuiltinPolicy(policy)
+          ? policy
+          : t('rules.modals.editor.form.policyGroups.group')
+
   const contentField =
-    ruleType.name === 'RULE-SET' || ruleType.name === 'SUB-RULE' ? (
+    ruleType.name === 'RULE-SET' ? (
       <Autocomplete
         size="small"
         fullWidth
         options={withCurrent(
-          ruleType.name === 'RULE-SET' ? ruleSetList : subRuleList,
+          ruleSetList,
           editing && splitRule(editing.rule).type === ruleType.name
             ? ruleContent
             : '',
@@ -759,7 +797,7 @@ export const RulesEditorViewer = (props: Props) => {
                         visibility: showError ? 'visible' : 'hidden',
                       }}
                     >
-                      {ruleError}
+                      {contentError}
                     </Typography>
                   </Box>
                 </FormField>
@@ -779,46 +817,42 @@ export const RulesEditorViewer = (props: Props) => {
                   size="small"
                   fullWidth
                   disableClearable
-                  options={withCurrent(proxyPolicyList, proxyPolicy)}
+                  options={withCurrent(
+                    subRule ? subRuleList : proxyPolicyList,
+                    proxyPolicy,
+                  )}
                   value={proxyPolicy}
                   groupBy={(option) =>
-                    isBuiltinPolicy(option)
-                      ? t('rules.modals.editor.form.policyGroups.builtin')
-                      : t('rules.modals.editor.form.policyGroups.groups')
+                    subRule
+                      ? t('rules.modals.editor.form.policyGroups.subRules')
+                      : isBuiltinPolicy(option)
+                        ? t('rules.modals.editor.form.policyGroups.builtin')
+                        : t('rules.modals.editor.form.policyGroups.groups')
                   }
-                  getOptionLabel={(option) => policyName(t, option)}
+                  getOptionLabel={policyLabel}
                   filterOptions={filterPolicies}
                   renderOption={(optionProps, option) => {
                     const { key, ...rest } = optionProps
                     return (
                       <Box component="li" key={key} {...rest} sx={{ gap: 1 }}>
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          {policyName(t, option)}
+                          {policyLabel(option)}
                         </Box>
-                        <CodeHint>
-                          {isBuiltinPolicy(option)
-                            ? option
-                            : t('rules.modals.editor.form.policyGroups.group')}
-                        </CodeHint>
+                        <CodeHint>{policyHint(option)}</CodeHint>
                       </Box>
                     )
                   }}
                   renderInput={(params) => (
                     <TextField
                       {...params}
+                      error={showTargetError}
                       slotProps={{
                         ...params.slotProps,
                         input: {
                           ...params.slotProps.input,
                           endAdornment: (
                             <>
-                              <CodeHint>
-                                {isBuiltinPolicy(proxyPolicy)
-                                  ? proxyPolicy
-                                  : t(
-                                      'rules.modals.editor.form.policyGroups.group',
-                                    )}
-                              </CodeHint>
+                              <CodeHint>{policyHint(proxyPolicy)}</CodeHint>
                               {params.slotProps.input.endAdornment}
                             </>
                           ),
@@ -828,6 +862,16 @@ export const RulesEditorViewer = (props: Props) => {
                   )}
                   onChange={(_, next) => setProxyPolicy(next)}
                 />
+                {showTargetError ? (
+                  <Typography
+                    component="div"
+                    color="error"
+                    role="alert"
+                    sx={{ mt: 0.75, fontSize: 12.5 }}
+                  >
+                    {targetError}
+                  </Typography>
+                ) : null}
               </FormField>
 
               {ruleType.noResolve ? (

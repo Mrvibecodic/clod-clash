@@ -43,7 +43,9 @@
           "conditionRequired": "شرط القاعدة مطلوب",
           "invalidRule": "قاعدة غير صالحة",
           "invalidPort": "A port, a range (8000-9000) or several separated by “/” (80/443)",
-          "duplicate": "هذه القاعدة موجودة بالفعل في قواعدك"
+          "duplicate": "هذه القاعدة موجودة بالفعل في قواعدك",
+          "subRuleTarget": "Pick a sub-rule from the subscription",
+          "noSubRules": "The subscription has no sub-rules"
         },
         "position": {
           "prepend": "في البداية",
@@ -58,7 +60,9 @@
         "policyGroups": {
           "groups": "مجموعات الاشتراك",
           "builtin": "مدمجة",
-          "group": "مجموعة"
+          "subRules": "Subscription sub-rules",
+          "group": "مجموعة",
+          "subRule": "sub-rule"
         }
       },
       "ruleGroups": {

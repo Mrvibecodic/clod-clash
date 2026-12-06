@@ -43,7 +43,9 @@
           "conditionRequired": "规则条件缺失",
           "invalidRule": "无效规则",
           "invalidPort": "A port, a range (8000-9000) or several separated by “/” (80/443)",
-          "duplicate": "你的规则中已有此规则"
+          "duplicate": "你的规则中已有此规则",
+          "subRuleTarget": "Pick a sub-rule from the subscription",
+          "noSubRules": "The subscription has no sub-rules"
         },
         "position": {
           "prepend": "置顶",
@@ -58,7 +60,9 @@
         "policyGroups": {
           "groups": "订阅中的分组",
           "builtin": "内置",
-          "group": "分组"
+          "subRules": "Subscription sub-rules",
+          "group": "分组",
+          "subRule": "sub-rule"
         }
       },
       "ruleGroups": {

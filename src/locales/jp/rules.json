@@ -43,7 +43,9 @@
           "conditionRequired": "ルール条件が必要です",
           "invalidRule": "無効なルール",
           "invalidPort": "A port, a range (8000-9000) or several separated by “/” (80/443)",
-          "duplicate": "このルールはすでに追加されています"
+          "duplicate": "このルールはすでに追加されています",
+          "subRuleTarget": "Pick a sub-rule from the subscription",
+          "noSubRules": "The subscription has no sub-rules"
         },
         "position": {
           "prepend": "先頭",
@@ -58,7 +60,9 @@
         "policyGroups": {
           "groups": "サブスクリプションのグループ",
           "builtin": "組み込み",
-          "group": "グループ"
+          "subRules": "Subscription sub-rules",
+          "group": "グループ",
+          "subRule": "sub-rule"
         }
       },
       "ruleGroups": {

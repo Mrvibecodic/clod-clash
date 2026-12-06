@@ -43,7 +43,9 @@
           "conditionRequired": "Kural Koşulu Gerekli",
           "invalidRule": "Geçersiz Kural",
           "invalidPort": "A port, a range (8000-9000) or several separated by “/” (80/443)",
-          "duplicate": "Bu kural zaten kurallarınızda var"
+          "duplicate": "Bu kural zaten kurallarınızda var",
+          "subRuleTarget": "Pick a sub-rule from the subscription",
+          "noSubRules": "The subscription has no sub-rules"
         },
         "position": {
           "prepend": "Başa",
@@ -58,7 +60,9 @@
         "policyGroups": {
           "groups": "Abonelik grupları",
           "builtin": "Yerleşik",
-          "group": "grup"
+          "subRules": "Subscription sub-rules",
+          "group": "grup",
+          "subRule": "sub-rule"
         }
       },
       "ruleGroups": {
