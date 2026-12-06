@@ -5,6 +5,7 @@ import { useProfiles } from '@/hooks/use-profiles'
 import { useVerge } from '@/hooks/use-verge'
 import { closeConnectionsVia, patchSelectedNode } from '@/services/cmds'
 import { debugLog } from '@/utils/debug'
+import { enqueueSelection, newSelectionQueue } from '@/utils/selection-queue'
 
 const cleanupConnections = async (previousProxy: string) => {
   try {
@@ -31,8 +32,7 @@ interface ProxyChangeRequest {
 export const useProxySelection = (options: ProxySelectionOptions = {}) => {
   const { current } = useProfiles()
   const { verge } = useVerge()
-  const pendingRequestRef = useRef<ProxyChangeRequest | null>(null)
-  const isProcessingRef = useRef(false)
+  const queueRef = useRef(newSelectionQueue<ProxyChangeRequest>())
 
   const { onSuccess, onError, enableConnectionCleanup = false } = options
 
@@ -93,24 +93,6 @@ export const useProxySelection = (options: ProxySelectionOptions = {}) => {
     [config, onError, onSuccess, persistSelection],
   )
 
-  const flushChangeQueue = useCallback(async () => {
-    if (isProcessingRef.current) return
-    isProcessingRef.current = true
-
-    try {
-      while (pendingRequestRef.current) {
-        const request = pendingRequestRef.current
-        pendingRequestRef.current = null
-        await executeChange(request)
-      }
-    } finally {
-      isProcessingRef.current = false
-      if (pendingRequestRef.current) {
-        void flushChangeQueue()
-      }
-    }
-  }, [executeChange])
-
   const changeProxy = useCallback(
     (
       groupName: string,
@@ -118,15 +100,14 @@ export const useProxySelection = (options: ProxySelectionOptions = {}) => {
       previousProxy?: string,
       skipConfigSave: boolean = false,
     ) => {
-      pendingRequestRef.current = {
+      enqueueSelection(
+        queueRef.current,
         groupName,
-        proxyName,
-        previousProxy,
-        skipConfigSave,
-      }
-      void flushChangeQueue()
+        { groupName, proxyName, previousProxy, skipConfigSave },
+        executeChange,
+      )
     },
-    [flushChangeQueue],
+    [executeChange],
   )
 
   const handleProxyGroupChange = useCallback(
