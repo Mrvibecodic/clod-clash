@@ -169,12 +169,17 @@ const relative = (r: DOMRect, origin: DOMRect): Rect => ({
   bottom: r.bottom - origin.top,
 })
 
+const backdropOf = (style: CSSStyleDeclaration) =>
+  style.getPropertyValue('backdrop-filter') ||
+  style.getPropertyValue('-webkit-backdrop-filter') ||
+  'none'
+
 const blockRects = (page: Element, origin: DOMRect) =>
   Array.from(page.querySelectorAll('*'))
     .filter(
       (element) =>
         element.classList.contains('MuiAlert-root') ||
-        getComputedStyle(element).backdropFilter !== 'none',
+        backdropOf(getComputedStyle(element)) !== 'none',
     )
     .map((element) => relative(element.getBoundingClientRect(), origin))
 
