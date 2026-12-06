@@ -11,7 +11,7 @@ use std::process::{Command, Output};
 use windows_sys::Win32::Globalization::{GetACP, GetOEMCP, MultiByteToWideChar};
 use winreg::{
     RegKey,
-    enums::{HKEY_CURRENT_USER, KEY_SET_VALUE},
+    enums::{HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE},
 };
 
 const CREATE_NO_WINDOW: u32 = 0x08000000;
@@ -396,11 +396,18 @@ fn write_startup_entry() -> Result<()> {
 }
 
 fn remove_startup_entry() -> Result<()> {
-    let key = match RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(RUN_KEY, KEY_SET_VALUE) {
-        Ok(key) => key,
+    let user = RegKey::predef(HKEY_CURRENT_USER);
+    match user
+        .open_subkey_with_flags(RUN_KEY, KEY_QUERY_VALUE)
+        .and_then(|key| key.get_raw_value(RUN_VALUE))
+    {
+        Ok(_) => {}
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error).context("failed to open the current user's Run key for cleanup"),
-    };
+        Err(error) => return Err(error).context("failed to read the current user's Run key"),
+    }
+    let key = user
+        .open_subkey_with_flags(RUN_KEY, KEY_SET_VALUE)
+        .context("failed to open the current user's Run key for cleanup")?;
     match key.delete_value(RUN_VALUE) {
         Ok(()) => {
             logging!(info, Type::Setup, "Removed the per-user startup entry");
