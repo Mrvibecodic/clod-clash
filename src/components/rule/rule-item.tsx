@@ -1,95 +1,122 @@
-import { styled, Box, Typography } from '@mui/material'
+import { alpha, Box, type Theme } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { Rule } from 'tauri-plugin-mihomo-api'
 
+import { CodeChip, TypeChip } from '@/components/base'
+import { RuleTarget } from '@/components/rule/rule-target'
+import { ruleCode } from '@/utils/core-rules'
 import { enumText } from '@/utils/plugin-enum'
-import { policyName } from '@/utils/rule-labels'
-
-const Item = styled(Box)(({ theme }) => ({
-  display: 'flex',
-  padding: '4px 16px',
-  color: theme.palette.text.primary,
-  // clod:design-v3 — строка отзывается на курсор: раньше список правил был
-  // полотном без единого признака, что строка под указателем.
-  transition: theme.transitions.create(['background-color'], {
-    duration: theme.transitions.duration.short,
-  }),
-  '&:hover': { backgroundColor: theme.palette.action.hover },
-}))
-
-// clod:design-v3 — было 'primary' и 'secondary': MUI по таким путям отдаёт
-// объект палитры, а не цвет, и два оттенка из пяти не рисовались вовсе.
-const COLOR = [
-  'primary.main',
-  'secondary.main',
-  'info.main',
-  'warning.main',
-  'success.main',
-]
+import { pressable } from '@/utils/pressable'
+import { ruleTypeName } from '@/utils/rule-labels'
 
 interface Props {
   value: Rule & { lineNo: number }
+  own: boolean
+  onEdit?: () => void
 }
 
-const parseColor = (text: string) => {
-  if (text === 'REJECT' || text === 'REJECT-DROP') return 'error.main'
-  if (text === 'DIRECT') return 'text.primary'
+const rowSx = ({ palette }: Theme) => ({
+  display: 'grid',
+  gridTemplateColumns: '40px 150px minmax(0, 1fr) auto',
+  alignItems: 'center',
+  columnGap: 1.25,
+  minHeight: 44,
+  boxSizing: 'border-box',
+  py: 0.5,
+  pl: 0.5,
+  pr: 1.5,
+  borderRadius: '10px',
+  bgcolor: alpha(palette.text.primary, 0.045),
+  transition: 'background-color 120ms cubic-bezier(0.2, 0, 0, 1)',
+  '&:hover': { bgcolor: alpha(palette.text.primary, 0.08) },
+  '&[data-own="true"]': {
+    bgcolor: alpha(palette.text.primary, 0.07),
+    boxShadow: `inset 3px 0 0 ${palette.success.main}`,
+  },
+  '&[data-editable="true"]': {
+    cursor: 'pointer',
+    '&:hover': { bgcolor: alpha(palette.text.primary, 0.1) },
+  },
+})
 
-  let sum = 0
-  for (let i = 0; i < text.length; i++) {
-    sum += text.charCodeAt(i)
-  }
-  return COLOR[sum % COLOR.length]
-}
+const ownChipSx = ({ palette }: Theme) => ({
+  flex: 'none',
+  px: 0.75,
+  borderRadius: '5px',
+  fontSize: 11,
+  fontWeight: 600,
+  lineHeight: 1.6,
+  color: 'success.main',
+  bgcolor: alpha(palette.success.main, 0.14),
+})
 
-const RuleItem = (props: Props) => {
-  const { value } = props
+const RuleItem = ({ value, own, onEdit }: Props) => {
   const { t } = useTranslation()
+  const code = ruleCode(enumText(value.type))
+  const setSize = code === 'RULE-SET' && value.size >= 0 ? value.size : null
 
   return (
-    <Item sx={{ borderBottom: '1px solid var(--divider-color)' }}>
-      <Typography
-        color="text.secondary"
-        variant="body2"
-        sx={{
-          lineHeight: 2,
-          minWidth: 30,
-          mr: 2.25,
-          textAlign: 'center',
-          fontVariantNumeric: 'tabular-nums',
-        }}
+    <div style={{ padding: '3px 0' }}>
+      <Box
+        sx={rowSx}
+        data-own={own}
+        data-editable={Boolean(onEdit)}
+        onClick={onEdit}
+        {...(onEdit ? pressable(onEdit) : {})}
       >
-        {value.lineNo}
-      </Typography>
-
-      <Box sx={{ userSelect: 'text', minWidth: 0 }}>
-        <Typography
-          component="h6"
-          variant="subtitle1"
-          color="text.primary"
-          sx={{ overflowWrap: 'anywhere' }}
+        <Box
+          sx={{
+            textAlign: 'right',
+            fontSize: 12.5,
+            color: 'text.disabled',
+            fontVariantNumeric: 'tabular-nums',
+          }}
         >
-          {value.payload || '-'}
-        </Typography>
+          {value.lineNo}
+        </Box>
 
-        <Typography
-          component="span"
-          variant="body2"
-          color="text.secondary"
-          sx={{ mr: 3, minWidth: 120, display: 'inline-block' }}
+        <TypeChip
+          title={ruleTypeName(t, code)}
+          sx={{ justifySelf: 'start', maxWidth: '100%' }}
         >
-          {enumText(value.type)}
-        </Typography>
+          {code}
+        </TypeChip>
 
-        <Typography
-          component="span"
-          variant="body2"
-          color={parseColor(value.proxy)}
+        <Box
+          sx={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 1 }}
         >
-          {policyName(t, value.proxy)}
-        </Typography>
+          <Box
+            component="span"
+            title={value.payload || undefined}
+            sx={{
+              minWidth: 0,
+              fontFamily: 'monospace',
+              fontSize: 13.5,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              userSelect: 'text',
+            }}
+          >
+            {value.payload || '—'}
+          </Box>
+          {setSize !== null ? (
+            <CodeChip title={t('rules.page.list.setSize')}>{setSize}</CodeChip>
+          ) : null}
+          {own ? (
+            <Box
+              component="span"
+              sx={ownChipSx}
+              title={onEdit ? t('rules.page.list.ownHint') : undefined}
+            >
+              {t('rules.page.list.own')}
+            </Box>
+          ) : null}
+        </Box>
+
+        <RuleTarget policy={value.proxy} />
       </Box>
-    </Item>
+    </div>
   )
 }
 

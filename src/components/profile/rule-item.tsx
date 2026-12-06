@@ -1,7 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
-  ArrowForwardRounded,
   DeleteRounded,
   DragIndicatorRounded,
   EditRounded,
@@ -11,10 +10,10 @@ import { alpha, Box, IconButton, Tooltip } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
 import { TypeChip } from '@/components/base'
-import { outboundClass } from '@/components/connection/connection-text'
 import { seqActionLabelKey } from '@/components/profile/seq-action-label'
+import { RuleTarget } from '@/components/rule/rule-target'
 import { splitRule } from '@/utils/rule-edit'
-import { policyName, ruleTypeName } from '@/utils/rule-labels'
+import { ruleTypeName } from '@/utils/rule-labels'
 
 interface Props {
   type: 'prepend' | 'original' | 'delete' | 'append'
@@ -34,6 +33,7 @@ export const RuleItem = (props: Props) => {
     content: ruleContent,
     policy: proxyPolicy,
     noResolve,
+    flags,
   } = splitRule(ruleRaw)
 
   const $sortable = useSortable({ id: ruleRaw })
@@ -57,13 +57,6 @@ export const RuleItem = (props: Props) => {
       }
 
   const deleted = type === 'delete'
-  const policyClass = outboundClass(proxyPolicy)
-  const policyColor =
-    policyClass === 'cc-direct'
-      ? 'success.main'
-      : policyClass === 'cc-reject'
-        ? 'error.main'
-        : 'text.primary'
   const actionLabel = t(seqActionLabelKey(deleted, sortable))
   const editLabel = t('rules.modals.editor.list.actions.edit')
 
@@ -74,7 +67,7 @@ export const RuleItem = (props: Props) => {
       onClick={onEdit}
       sx={({ palette }) => ({
         display: 'grid',
-        gridTemplateColumns: `18px 136px minmax(0, 1fr) auto ${onEdit ? 72 : 34}px`,
+        gridTemplateColumns: `18px 136px minmax(0, 1fr) auto ${sortable ? 72 : 34}px`,
         alignItems: 'center',
         columnGap: 1.25,
         minHeight: 44,
@@ -171,38 +164,10 @@ export const RuleItem = (props: Props) => {
         ) : null}
       </Box>
 
-      <Box
-        title={proxyPolicy}
-        sx={{
-          justifySelf: 'end',
-          maxWidth: 200,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.75,
-          fontSize: 13,
-          color: 'text.secondary',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-        }}
-      >
-        <ArrowForwardRounded sx={{ fontSize: 14, color: 'text.disabled' }} />
-        <Box
-          component="span"
-          sx={{
-            fontWeight: 600,
-            color: policyColor,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          {policyName(t, proxyPolicy)}
-        </Box>
-        {noResolve ? (
-          <Box component="span" sx={{ color: 'text.disabled', fontSize: 11.5 }}>
-            · no-resolve
-          </Box>
-        ) : null}
-      </Box>
+      <RuleTarget
+        policy={proxyPolicy}
+        flags={noResolve ? ['no-resolve', ...flags] : flags}
+      />
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         {onEdit ? (

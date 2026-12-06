@@ -253,8 +253,11 @@ describe('nodeName', () => {
     const read = (file: string) =>
       readFileSync(new URL(file, import.meta.url), 'utf8')
     const item = read('../components/rule/rule-item.tsx')
-    assert.match(item, /\{policyName\(t, value\.proxy\)\}/)
-    assert.doesNotMatch(item, /\{value\.proxy\}/)
+    assert.match(item, /<RuleTarget policy=\{value\.proxy\} \/>/)
+    assert.doesNotMatch(item, /\{value\.proxy\}<|>\{value\.proxy\}/)
+    const target = read('../components/rule/rule-target.tsx')
+    assert.match(target, /\{policyName\(t, policy\)\}/)
+    assert.doesNotMatch(target, /[{=]\{?policy\}/)
     const page = read('../pages/rules.tsx')
     assert.match(page, /policyName\(t, item\.proxy\)/)
     assert.doesNotMatch(page, /\$\{item\.proxy\}/)

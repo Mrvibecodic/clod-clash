@@ -790,6 +790,14 @@ export interface TranslationResources {
         }
       }
       page: {
+        actions: {
+          myRules: string
+        }
+        list: {
+          own: string
+          ownHint: string
+          setSize: string
+        }
         loadFailed: string
         provider: {
           title: string
