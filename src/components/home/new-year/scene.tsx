@@ -192,7 +192,7 @@ const textRects = (page: Element, origin: DOMRect) => {
     for (const r of Array.from(range.getClientRects())) add(r)
   }
   for (const element of Array.from(page.querySelectorAll(OBSTACLES))) {
-    if (element.closest('[data-new-year]')) continue
+    if (element.closest('[data-new-year]:not(:root)')) continue
     add(element.getBoundingClientRect())
   }
   return rects
