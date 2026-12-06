@@ -14,7 +14,7 @@ export default defineConfig({
     legacy({
       modernTargets: ['edge>=109', 'safari>=14'],
       renderLegacyChunks: false,
-      modernPolyfills: ['es.object.has-own', 'web.structured-clone'],
+      modernPolyfills: true,
       additionalModernPolyfills: [
         path.resolve('./src/polyfills/WeakRef.js'),
         path.resolve('./src/polyfills/RegExp.js'),
