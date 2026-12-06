@@ -47,10 +47,11 @@ impl<C: Clock> Limiter<C> {
     }
 
     pub fn check(&self) -> bool {
+        // Метка читается до часов: устаревший замер времени не сдвинет назад более новый допуск.
+        let last = self.last_run_ms.load(Ordering::Acquire);
         let now = self.clock.now_ms();
-        let last = self.last_run_ms.load(Ordering::Relaxed);
 
-        if now < last + self.period_ms && now >= last {
+        if now >= last && now - last < self.period_ms {
             return false;
         }
 
@@ -147,6 +148,63 @@ mod extra_tests {
     fn test_limiter_with_system_clock_default() {
         let limiter = Limiter::new(Duration::from_millis(100), SystemClock);
         assert!(limiter.check());
+    }
+
+    struct ReentrantClock {
+        time: AtomicU64,
+        hook: std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    }
+
+    impl Clock for ReentrantClock {
+        fn now_ms(&self) -> u64 {
+            let sampled = self.time.load(Ordering::SeqCst);
+            let hook = self.hook.lock().ok().and_then(|mut slot| slot.take());
+            if let Some(hook) = hook {
+                hook();
+            }
+            sampled
+        }
+    }
+
+    #[test]
+    fn stale_sample_does_not_move_a_newer_admission_back() {
+        let clock = Arc::new(ReentrantClock {
+            time: AtomicU64::new(500),
+            hook: std::sync::Mutex::new(None),
+        });
+        let limiter = Arc::new(Limiter::new(Duration::from_millis(100), Arc::clone(&clock)));
+        assert!(limiter.check());
+
+        clock.time.store(1000, Ordering::SeqCst);
+        let other = Arc::clone(&limiter);
+        let other_clock = Arc::clone(&clock);
+        let admitted = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let admitted_flag = Arc::clone(&admitted);
+        if let Ok(mut slot) = clock.hook.lock() {
+            *slot = Some(Box::new(move || {
+                other_clock.time.store(2000, Ordering::SeqCst);
+                admitted_flag.store(other.check(), Ordering::SeqCst);
+            }));
+        }
+
+        assert!(!limiter.check(), "a caller with a stale sample must not be admitted");
+        assert!(admitted.load(Ordering::SeqCst));
+        assert_eq!(limiter.last_run_ms.load(Ordering::SeqCst), 2000);
+
+        clock.time.store(2050, Ordering::SeqCst);
+        assert!(!limiter.check(), "the period after the newer admission stays closed");
+    }
+
+    #[test]
+    fn last_admission_near_u64_max_does_not_overflow() {
+        let mock = MockClock(AtomicU64::new(u64::MAX - 55));
+        let limiter = Limiter::new(Duration::from_millis(56), &mock);
+
+        assert!(limiter.check());
+        assert!(!limiter.check());
+
+        mock.0.store(u64::MAX, Ordering::SeqCst);
+        assert!(!limiter.check());
     }
 
     #[test]
