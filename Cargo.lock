@@ -996,7 +996,7 @@ dependencies = [
 
 [[package]]
 name = "clash-verge"
-version = "0.1.17-alpha.2"
+version = "0.1.17"
 dependencies = [
  "anyhow",
  "arc-swap",
