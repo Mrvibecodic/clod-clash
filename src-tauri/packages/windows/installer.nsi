@@ -476,6 +476,54 @@ Var PowerShellExe
   ${EndIf}
 !macroend
 
+; Порт и токен экземпляра — те же, что у встроенного сервера приложения.
+!define SINGLETON_PORT "33331"
+
+; Работающее приложение закрывается своим выходом: он снимает системный прокси.
+; Снятие процесса (CheckIfAppIsRunning) остаётся на случай, если оно не ответило
+; или не закрылось. Сервер приложения уже закрыт, а процесс жив — выход идёт,
+; его дожидаемся.
+!macro AskTheAppToQuit
+  !if "${INSTALLMODE}" == "currentUser"
+    nsis_tauri_utils::FindProcessCurrentUser "${MAINBINARYNAME}.exe"
+  !else
+    nsis_tauri_utils::FindProcess "${MAINBINARYNAME}.exe"
+  !endif
+  Pop $R0
+  ${If} $R0 = 0
+    ${IfNot} ${Silent}
+    ${AndIf} $PassiveMode != 1
+      ; Шаблон подставляет имя продукта на место двойных фигурных скобок, а в
+      ; строках языка заполнитель остаётся как есть.
+      StrCpy $R3 "{"
+      StrCpy $R3 "$R3$R3product_name}"
+      StrCpy $R3 "$R3}"
+      nsis_tauri_utils::StrReplace "$(appRunningOkKill)" "$R3" "${PRODUCTNAME}"
+      Pop $R1
+      nsis_tauri_utils::StrReplace "$(appRunning)" "$R3" "${PRODUCTNAME}"
+      Pop $R2
+      MessageBox MB_OKCANCEL "$R1" IDOK +2
+      Abort "$R2"
+    ${EndIf}
+    !insertmacro FindPowerShell
+    !insertmacro ExportInstallDir
+    DetailPrint "Asking ${PRODUCTNAME} to quit..."
+    nsExec::ExecToLog /TIMEOUT=40000 `"$PowerShellExe" -NoProfile -NonInteractive -Command "$$app = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort ${SINGLETON_PORT} -State Listen -EA 0 | Select -First 1; if ($$app) { try { $$r = [Net.HttpWebRequest]::Create('http://127.0.0.1:${SINGLETON_PORT}/commands/quit'); $$r.Proxy = $$null; $$r.Timeout = 5000; $$r.Headers.Add('x-instance-token', (Get-Content -LiteralPath (Join-Path $$env:LOCALAPPDATA '${BUNDLEID}\instance-token') -Raw -EA Stop).Trim()); $$r.GetResponse().Close() } catch { exit 0 }; Wait-Process -Id $$app.OwningProcess -Timeout 20 -EA 0; exit 0 }; $$exe = Join-Path $$env:CLOD_CLASH_INSTDIR '${MAINBINARYNAME}.exe'; $$ours = @(Get-CimInstance Win32_Process -EA Stop | ? { $$_.ExecutablePath -eq $$exe }); if ($$ours) { Wait-Process -Id $$ours.ProcessId -Timeout 20 -EA 0 }"`
+    Pop $R0
+  ${EndIf}
+!macroend
+
+; ExecutablePath процессов всегда длинный: путь установки с короткими
+; 8.3-именами разворачивается, иначе свои процессы не совпали бы с ним.
+!macro ExportInstallDir
+  System::Call 'kernel32::GetLongPathName(t "$INSTDIR", t .R9, i ${NSIS_MAX_STRLEN}) i .R8'
+  ${If} $R8 = 0
+  ${OrIf} $R8 >= ${NSIS_MAX_STRLEN}
+    StrCpy $R9 $INSTDIR
+  ${EndIf}
+  System::Call 'kernel32::SetEnvironmentVariable(t "CLOD_CLASH_INSTDIR", t "$R9")i'
+!macroend
+
 ; Наши ядра — процессы, чей исполняемый файл лежит в папке установки
 ; (`CLOD_CLASH_INSTDIR`): одноимённое ядро есть и у других программ.
 !define OUR_CORES "$$ours = 'verge-mihomo.exe', 'verge-mihomo-alpha.exe' | ForEach-Object { Join-Path $$env:CLOD_CLASH_INSTDIR $$_ }; $$cores = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $$ours -contains $$_.ExecutablePath })"
@@ -508,14 +556,7 @@ Var LegacyServiceStopped
 
 !macro CheckAllVergeProcesses
   !insertmacro FindPowerShell
-  ; ExecutablePath процессов всегда длинный: путь установки с короткими
-  ; 8.3-именами разворачивается, иначе свои ядра не совпали бы с ним.
-  System::Call 'kernel32::GetLongPathName(t "$INSTDIR", t .R9, i ${NSIS_MAX_STRLEN}) i .R8'
-  ${If} $R8 = 0
-  ${OrIf} $R8 >= ${NSIS_MAX_STRLEN}
-    StrCpy $R9 $INSTDIR
-  ${EndIf}
-  System::Call 'kernel32::SetEnvironmentVariable(t "CLOD_CLASH_INSTDIR", t "$R9")i'
+  !insertmacro ExportInstallDir
 
   ; Прежняя служба общая с другой программой и держит ядро одной из них за раз:
   ; останавливается, только если держит наше. 10 — наше, 11 — нет, иначе
@@ -843,6 +884,7 @@ Section Install
   nsExec::Exec 'netsh advfirewall firewall add rule name="Clod Clash core (verge-mihomo-alpha.exe)" dir=in action=allow program="$INSTDIR\verge-mihomo-alpha.exe" enable=yes'
   Pop $0
 
+  !insertmacro AskTheAppToQuit
   !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   !insertmacro CheckAllVergeProcesses
 
@@ -985,6 +1027,7 @@ Section Uninstall
     !insertmacro NSIS_HOOK_PREUNINSTALL
   !endif
 
+  !insertmacro AskTheAppToQuit
   !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   !insertmacro CheckAllVergeProcesses
   !insertmacro RemoveVergeService

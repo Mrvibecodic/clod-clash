@@ -443,6 +443,29 @@ pub fn embed_server() {
             ))
         });
 
+    // Установщик и удаление закрывают приложение этой командой, а не снятием
+    // процесса: иначе выход не успевает снять системный прокси, и он остаётся
+    // на мёртвом порту.
+    let quit = warp::path!("commands" / "quit")
+        .and(warp::header::optional::<std::string::String>(INSTANCE_TOKEN_HEADER))
+        .and_then(|presented: Option<std::string::String>| async move {
+            let status = if presents_the_token(
+                presented.as_deref(),
+                INSTANCE_TOKEN.get().map(std::string::String::as_str),
+            ) {
+                logging!(info, Type::Window, "установщик просит закрыть приложение");
+                AsyncHandler::spawn(|| crate::feat::quit_at(crate::feat::ExitPace::Interactive, false));
+                warp::http::StatusCode::OK
+            } else {
+                logging!(warn, Type::Window, "команда выхода без токена экземпляра отклонена");
+                warp::http::StatusCode::FORBIDDEN
+            };
+            Ok::<_, warp::Rejection>(warp::reply::with_status::<std::string::String>(
+                status.canonical_reason().unwrap_or_default().to_owned(),
+                status,
+            ))
+        });
+
     let pac = warp::path!("commands" / "pac").and_then(|| async move {
         // clod:port-ladder — порт для PAC берётся из собранного конфига: при
         // «как в подписке» наши настройки его не знают.
@@ -464,7 +487,7 @@ pub fn embed_server() {
         )
     });
 
-    let commands = visible.or(pac);
+    let commands = visible.or(quit).or(pac);
 
     AsyncHandler::spawn(move || async move {
         let listener = listener
@@ -526,6 +549,59 @@ mod tests {
             shutdown.matches("INSTANCE_LOCK.lock().take()").count() == 2
                 && shutdown.rfind("INSTANCE_LOCK.lock().take()").unwrap_or_default() > signalled,
             "{shutdown}"
+        );
+    }
+
+    /// Установщик просит приложение выйти тем же портом, токеном и командой,
+    /// что слушает встроенный сервер: разойдутся — он молча снимет процесс.
+    #[cfg(not(feature = "verge-dev"))]
+    #[test]
+    fn the_installer_asks_to_quit_where_the_server_listens() {
+        // На Windows git отдаёт файл с CRLF.
+        let installer = include_str!("../../packages/windows/installer.nsi").replace("\r\n", "\n");
+        let port = format!(
+            "!define SINGLETON_PORT \"{}\"",
+            crate::constants::network::ports::SINGLETON_SERVER
+        );
+        let token = format!("'${{BUNDLEID}}\\{}'", super::INSTANCE_TOKEN_FILE);
+        let header = format!("'{}'", super::INSTANCE_TOKEN_HEADER);
+        for expected in [port.as_str(), token.as_str(), header.as_str(), "/commands/quit'"] {
+            assert!(installer.contains(expected), "{expected}");
+        }
+        assert_eq!(
+            installer
+                .matches("!insertmacro AskTheAppToQuit\n  !insertmacro CheckIfAppIsRunning")
+                .count(),
+            2
+        );
+        // NSIS молча обрезает строку длиннее 1024 знаков, и PowerShell не разобрал бы команду.
+        let command = installer
+            .lines()
+            .find(|line| line.contains("/commands/quit'"))
+            .and_then(|line| line.split('`').nth(1))
+            .unwrap_or_default()
+            .replace("$$", "$")
+            .replace(
+                "$PowerShellExe",
+                r"C:\Windows\Sysnative\WindowsPowerShell\v1.0\powershell.exe",
+            )
+            .replace("${SINGLETON_PORT}", "33331")
+            .replace("${BUNDLEID}", crate::utils::dirs::APP_ID)
+            .replace("${MAINBINARYNAME}", "clod-clash");
+        assert!(
+            !command.is_empty() && command.len() < 960,
+            "{} {command}",
+            command.len()
+        );
+        assert!(!command.contains("${") && !command.contains("$("), "{command}");
+        let server =
+            crate::utils::source_scan::fn_body(include_str!("server.rs"), "pub fn embed_server(").unwrap_or_default();
+        assert!(server.contains("warp::path!(\"commands\" / \"quit\")"), "{server}");
+        let bundle_id = include_str!("../../tauri.conf.json");
+        assert!(
+            bundle_id.contains("\"mainBinaryName\": \"clod-clash\"")
+                && bundle_id.contains(&format!("\"identifier\": \"{}\"", crate::utils::dirs::APP_ID)),
+            "{bundle_id}"
         );
     }
 
