@@ -1114,6 +1114,7 @@ Section Uninstall
 
   ${If} $UpdateMode <> 1
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${PRODUCTNAME}"
     ; Uninstall may run elevated under another account than the one whose Run entry starts the app.
     StrCpy $R0 0
     ${Do}
@@ -1125,6 +1126,7 @@ Section Uninstall
       ReadRegStr $R2 HKU "$R3" "${PRODUCTNAME}"
       ${If} $R2 == "$\"$INSTDIR\${MAINBINARYNAME}.exe$\""
         DeleteRegValue HKU "$R3" "${PRODUCTNAME}"
+        DeleteRegValue HKU "$R1\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${PRODUCTNAME}"
       ${EndIf}
       IntOp $R0 $R0 + 1
     ${Loop}

@@ -188,7 +188,7 @@ async fn init_auto_backup() {
 async fn init_auto_launch_resync() {
     let enabled = Config::verge().await.latest_arc().enable_auto_launch.unwrap_or(false);
     if enabled {
-        logging_error!(Type::Setup, crate::core::autostart::update_launch().await);
+        logging_error!(Type::Setup, crate::core::autostart::update_launch(false).await);
     }
 }
 

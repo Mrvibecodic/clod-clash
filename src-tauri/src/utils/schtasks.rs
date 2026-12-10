@@ -26,6 +26,8 @@ const TASK_XML_USER: &str = "clash-verge-task-user.xml";
 const TASK_XML_ADMIN: &str = "clash-verge-task-admin.xml";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_VALUE: &str = crate::constants::branding::APP_NAME;
+/// Здесь Диспетчер задач помечает запись `Run` отключённой; нет значения — включена.
+const STARTUP_APPROVED_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
 #[derive(Clone, Copy)]
 enum TaskMode {
@@ -379,7 +381,7 @@ fn remove_task(mode: TaskMode) -> Result<()> {
     ))
 }
 
-fn write_startup_entry() -> Result<()> {
+fn write_startup_entry(switched_on_by_hand: bool) -> Result<()> {
     let mut command = OsString::from("\"");
     command.push(dunce::simplified(&get_exe_path()?));
     command.push("\"");
@@ -388,11 +390,36 @@ fn write_startup_entry() -> Result<()> {
         "the startup command exceeds the Windows Run entry limit"
     );
 
+    // Отключение в Диспетчере задач — тоже выбор человека: сверка на старте его
+    // не перебивает, а включение в приложении снимает.
+    if switched_on_by_hand {
+        forget_the_startup_switch_off()?;
+    }
     let (key, _) = RegKey::predef(HKEY_CURRENT_USER)
         .create_subkey_with_flags(RUN_KEY, KEY_SET_VALUE)
         .context("failed to open the current user's Run key for writing")?;
     key.set_value(RUN_VALUE, &command)
         .context("failed to write the per-user startup entry")
+}
+
+fn forget_the_startup_switch_off() -> Result<()> {
+    let user = RegKey::predef(HKEY_CURRENT_USER);
+    match user
+        .open_subkey_with_flags(STARTUP_APPROVED_KEY, KEY_QUERY_VALUE)
+        .and_then(|key| key.get_raw_value(RUN_VALUE))
+    {
+        Ok(_) => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error).context("failed to read the startup approval mark"),
+    }
+    let key = user
+        .open_subkey_with_flags(STARTUP_APPROVED_KEY, KEY_SET_VALUE)
+        .context("failed to open the startup approval key")?;
+    match key.delete_value(RUN_VALUE) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error).context("failed to clear the startup approval mark"),
+    }
 }
 
 fn remove_startup_entry() -> Result<()> {
@@ -409,18 +436,19 @@ fn remove_startup_entry() -> Result<()> {
         .open_subkey_with_flags(RUN_KEY, KEY_SET_VALUE)
         .context("failed to open the current user's Run key for cleanup")?;
     match key.delete_value(RUN_VALUE) {
-        Ok(()) => {
-            logging!(info, Type::Setup, "Removed the per-user startup entry");
-            Ok(())
-        }
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error).context("failed to remove the per-user startup entry"),
+        Ok(()) => logging!(info, Type::Setup, "Removed the per-user startup entry"),
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => return Err(error).context("failed to remove the per-user startup entry"),
     }
+    if let Err(error) = forget_the_startup_switch_off() {
+        logging!(warn, Type::Setup, "{error:#}");
+    }
+    Ok(())
 }
 
 /// Задачу пользователя создать не дали, и её нет — автозапуск через `Run`.
 /// Задача с этим именем видна планировщику — отказ как был.
-fn create_user_task_or_startup_entry() -> Result<()> {
+fn create_user_task_or_startup_entry(switched_on_by_hand: bool) -> Result<()> {
     let denied = match create_task(TaskMode::User) {
         Ok(()) => {
             if let Err(err) = remove_startup_entry() {
@@ -435,23 +463,28 @@ fn create_user_task_or_startup_entry() -> Result<()> {
         return Err(denied);
     }
 
-    write_startup_entry().with_context(|| format!("{denied:#}"))?;
+    write_startup_entry(switched_on_by_hand).with_context(|| format!("{denied:#}"))?;
     logging!(info, Type::Setup, "Using the per-user startup entry: {denied:#}");
     Ok(())
 }
 
-pub async fn set_auto_launch(is_enable: bool, is_admin: bool) -> Result<()> {
+pub async fn set_auto_launch(is_enable: bool, is_admin: bool, switched_on_by_hand: bool) -> Result<()> {
     // `schtasks` ждёт планировщик, а при входе в систему тот занят запуском
     // задач — вызовы тянутся секундами. Они идут в отдельном потоке и не
     // занимают рабочие, которые отвечают окну.
     tokio::task::spawn_blocking(move || {
         let legacy_admin_task_left = drop_our_legacy_tasks();
-        apply_auto_launch(is_enable, is_admin, legacy_admin_task_left)
+        apply_auto_launch(is_enable, is_admin, legacy_admin_task_left, switched_on_by_hand)
     })
     .await?
 }
 
-fn apply_auto_launch(is_enable: bool, is_admin: bool, legacy_admin_task_left: bool) -> Result<()> {
+fn apply_auto_launch(
+    is_enable: bool,
+    is_admin: bool,
+    legacy_admin_task_left: bool,
+    switched_on_by_hand: bool,
+) -> Result<()> {
     let target = if is_admin { TaskMode::Admin } else { TaskMode::User };
     let other = if is_admin { TaskMode::User } else { TaskMode::Admin };
 
@@ -468,7 +501,7 @@ fn apply_auto_launch(is_enable: bool, is_admin: bool, legacy_admin_task_left: bo
                     "clod-autostart-admin-task: an administrator auto-launch task exists; run the app as administrator to remove it"
                 ));
             }
-            create_user_task_or_startup_entry()?;
+            create_user_task_or_startup_entry(switched_on_by_hand)?;
         }
         return Ok(());
     }
