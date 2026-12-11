@@ -7,6 +7,7 @@ import { SHAPE } from '@/pages/_theme'
 import { featureChips, nodeName, typeChips } from '@/utils/proxy-label'
 
 import { FreezeMark } from './freeze-mark'
+import { locateFlashSx, useLocateFlash } from './locate-flash'
 import { ProxyFavorite } from './proxy-favorite'
 import { GroupNow } from './proxy-group-now'
 import { ProxyPing } from './proxy-ping'
@@ -50,6 +51,7 @@ export const ProxyItemMini = (props: Props) => {
     proxy,
     group.name,
   )
+  const flash = useLocateFlash(group.name, proxy.name)
 
   const direct = t('shared.labels.direct')
   const name = nodeName(proxy.name, direct)
@@ -75,6 +77,7 @@ export const ProxyItemMini = (props: Props) => {
           alignItems: 'center',
         },
         proxyTileSx(!!onClick, delayValue >= 0),
+        locateFlashSx(flash),
       ]}
     >
       <Box

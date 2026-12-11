@@ -15,6 +15,7 @@ import { useProxyDelayState } from '@/hooks/use-proxy-delay-state'
 import { featureChips, nodeName, typeChips } from '@/utils/proxy-label'
 
 import { FreezeMark } from './freeze-mark'
+import { locateFlashSx, useLocateFlash } from './locate-flash'
 import { ProxyFavorite } from './proxy-favorite'
 import { ProxyPing } from './proxy-ping'
 import { proxyTileSx } from './proxy-tile'
@@ -58,6 +59,7 @@ export const ProxyItem = (props: Props) => {
     proxy,
     group.name,
   )
+  const flash = useLocateFlash(group.name, proxy.name)
   const direct = t('shared.labels.direct')
   const name = nodeName(proxy.name, direct)
   const chip = [
@@ -80,6 +82,7 @@ export const ProxyItem = (props: Props) => {
             minHeight: '40px',
           },
           proxyTileSx(!!onClick, delayValue >= 0),
+          locateFlashSx(flash),
         ]}
       >
         <ListItemText

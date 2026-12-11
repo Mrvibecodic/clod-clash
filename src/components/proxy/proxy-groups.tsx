@@ -33,6 +33,7 @@ import type { ConnectedChain } from '@/services/proxy-chain-store'
 import { debugLog } from '@/utils/debug'
 import { isCorePolicy } from '@/utils/proxy-groups'
 
+import { flashLocated } from './locate-flash'
 import { ProxyRender } from './proxy-render'
 import { filterSort } from './use-filter-sort'
 import { type IRenderItem, useRenderList } from './use-render-list'
@@ -350,11 +351,12 @@ function ChainProxyGroups(props: {
             item.proxyCol?.some((proxy) => proxy.name === now))),
     )
 
-    if (index >= 0) {
+    if (index >= 0 && now) {
       virtualizer.scrollToIndex(index, {
         align: 'center',
         behavior: 'smooth',
       })
+      flashLocated(name, now)
     }
   })
 
@@ -500,11 +502,12 @@ function NormalProxyGroups(props: { mode: string }) {
           (e.type === 4 && e.proxyCol?.some((p) => p.name === now))),
     )
 
-    if (index >= 0) {
+    if (index >= 0 && now) {
       stickyListRef.current?.scrollToIndex(index, {
         align: 'center',
         behavior: 'smooth',
       })
+      flashLocated(name, now)
     }
   })
 
