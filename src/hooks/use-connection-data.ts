@@ -336,6 +336,12 @@ const stopConnectionMonitorIfIdle = () => {
 
 const getConnectionSnapshot = () => connectionData
 
+/** Соединения, которые окно уже видело, — живые и закрытые. */
+export const seenConnections = () => [
+  ...connectionData.activeConnections,
+  ...connectionData.closedConnections,
+]
+
 const subscribeConnectionData = (listener: ConnectionListener) => {
   connectionListeners.add(listener)
   startConnectionMonitor()

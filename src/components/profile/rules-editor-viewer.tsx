@@ -28,6 +28,7 @@ import {
 } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import {
+  type KeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -36,6 +37,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { getConnections } from 'tauri-plugin-mihomo-api'
 
 import {
   BaseLoadingOverlay,
@@ -49,6 +51,7 @@ import { EditorModeSwitch } from '@/components/profile/editor-mode-switch'
 import { ReadFailureNote } from '@/components/profile/read-failure-note'
 import { RuleItem } from '@/components/profile/rule-item'
 import { isEditableRule, RULE_TYPES } from '@/components/profile/rule-shapes'
+import { seenConnections } from '@/hooks/use-connection-data'
 import { useSeqDocument } from '@/hooks/use-seq-document'
 import { NARROW } from '@/pages/_theme'
 import { readProfileFile } from '@/services/cmds'
@@ -56,6 +59,7 @@ import { showNotice } from '@/services/notice-service'
 import type { TranslationKey } from '@/types/generated/i18n-keys'
 import { dismissUnlessDirty } from '@/utils/dialog-dismiss'
 import type { EditorReadFailure } from '@/utils/editor-save'
+import { processNames } from '@/utils/process-names'
 import { readEachFile } from '@/utils/profile-files'
 import { BUILTIN_RULE_POLICIES } from '@/utils/proxy-groups'
 import {
@@ -89,6 +93,7 @@ interface Props {
 const isRule = (item: unknown) => typeof item === 'string'
 
 const SUB_RULE = 'SUB-RULE'
+const PROCESS_NAME = 'PROCESS-NAME'
 
 // Значение правила, открытого на правку, — среди вариантов, даже если списка
 // ещё нет или в нём такого имени уже нет.
@@ -207,6 +212,8 @@ export const RulesEditorViewer = (props: Props) => {
   const [ruleList, setRuleList] = useState<string[]>([])
   const [ruleSetList, setRuleSetList] = useState<string[]>([])
   const [subRuleList, setSubRuleList] = useState<string[]>([])
+  const [processList, setProcessList] = useState<string[]>([])
+  const [processListOpen, setProcessListOpen] = useState(false)
   const [profileLoaded, setProfileLoaded] = useState(false)
   const [readFailure, setReadFailure] = useState<EditorReadFailure | null>(null)
 
@@ -470,6 +477,23 @@ export const RulesEditorViewer = (props: Props) => {
     fetchProfile()
   }, [fetchProfile, open])
 
+  // Программы — из соединений, которые окно уже видело, и из идущих сейчас.
+  const processRule = ruleType.name === PROCESS_NAME
+  useEffect(() => {
+    if (!open || !processRule) return
+    let cancelled = false
+    const seen = seenConnections()
+    getConnections()
+      .then((live) => live.connections ?? [])
+      .catch(() => [])
+      .then((live) => {
+        if (!cancelled) setProcessList(processNames([...seen, ...live]))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, processRule])
+
   // Открыли с правилом — список прокручивается к его разделу.
   const listRef = useRef<StickyVirtualListHandle>(null)
   const scrollToRef = useRef(opened?.edit?.position)
@@ -606,52 +630,99 @@ export const RulesEditorViewer = (props: Props) => {
           ? policy
           : t('rules.modals.editor.form.policyGroups.group')
 
-  const contentField =
-    ruleType.name === 'RULE-SET' ? (
-      <Autocomplete
-        key="rule-set"
-        size="small"
-        fullWidth
-        options={withCurrent(
-          ruleSetList,
-          editing && splitRule(editing.rule).type === ruleType.name
-            ? ruleContent
-            : '',
-        )}
-        value={ruleContent || null}
-        onChange={(_, next) => next && setRuleContent(next)}
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            error={showError}
-            placeholder={ruleType.example}
-          />
-        )}
-      />
-    ) : (
-      <TextField
-        autoComplete="new-password"
-        size="small"
-        fullWidth
-        slotProps={{
-          htmlInput: {
-            autoCorrect: 'off',
-            autoCapitalize: 'off',
-            spellCheck: false,
-          },
-        }}
-        value={ruleContent}
-        error={showError}
-        placeholder={ruleType.example}
-        onChange={(e) => setRuleContent(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            addRule()
-          }
-        }}
-      />
-    )
+  const contentField = processRule ? (
+    <Autocomplete
+      key="process"
+      size="small"
+      fullWidth
+      freeSolo
+      options={processList}
+      // Значение — только текст поля: выбранная раньше подсказка не
+      // выделяется сама при наборе похожего имени.
+      value={null}
+      inputValue={ruleContent}
+      onInputChange={(_, next) => setRuleContent(next)}
+      open={processListOpen}
+      onOpen={() => setProcessListOpen(true)}
+      onClose={() => setProcessListOpen(false)}
+      // Enter без выделенной подсказки добавляет правило, как в обычном поле.
+      onKeyDown={(
+        e: KeyboardEvent<HTMLDivElement> & {
+          defaultMuiPrevented?: boolean
+        },
+      ) => {
+        if (
+          e.key === 'Enter' &&
+          !(e.target as HTMLElement).getAttribute('aria-activedescendant')
+        ) {
+          e.defaultMuiPrevented = true
+          e.preventDefault()
+          setProcessListOpen(false)
+          addRule()
+        }
+      }}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          error={showError}
+          placeholder={ruleType.example}
+          slotProps={{
+            ...params.slotProps,
+            htmlInput: {
+              ...params.slotProps.htmlInput,
+              autoCorrect: 'off',
+              autoCapitalize: 'off',
+              spellCheck: false,
+            },
+          }}
+        />
+      )}
+    />
+  ) : ruleType.name === 'RULE-SET' ? (
+    <Autocomplete
+      key="rule-set"
+      size="small"
+      fullWidth
+      options={withCurrent(
+        ruleSetList,
+        editing && splitRule(editing.rule).type === ruleType.name
+          ? ruleContent
+          : '',
+      )}
+      value={ruleContent || null}
+      onChange={(_, next) => next && setRuleContent(next)}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          error={showError}
+          placeholder={ruleType.example}
+        />
+      )}
+    />
+  ) : (
+    <TextField
+      autoComplete="new-password"
+      size="small"
+      fullWidth
+      slotProps={{
+        htmlInput: {
+          autoCorrect: 'off',
+          autoCapitalize: 'off',
+          spellCheck: false,
+        },
+      }}
+      value={ruleContent}
+      error={showError}
+      placeholder={ruleType.example}
+      onChange={(e) => setRuleContent(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          addRule()
+        }
+      }}
+    />
+  )
 
   return (
     <Dialog
