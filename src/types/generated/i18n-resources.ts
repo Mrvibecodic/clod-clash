@@ -9,6 +9,7 @@ export interface TranslationResources {
           active: string
           closeConnection: string
           closed: string
+          makeRule: string
         }
         columnManager: {
           dragHandle: string
@@ -50,6 +51,11 @@ export interface TranslationResources {
         }
         rule: {
           fallback: string
+        }
+        ruleFrom: {
+          domain: string
+          ip: string
+          process: string
         }
         summary: {
           noProcess: string

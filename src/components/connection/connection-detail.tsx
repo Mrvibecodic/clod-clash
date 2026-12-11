@@ -1,9 +1,15 @@
-import { ArrowForwardRounded, CloseRounded } from '@mui/icons-material'
+import {
+  AddRoadRounded,
+  ArrowForwardRounded,
+  CloseRounded,
+} from '@mui/icons-material'
 import {
   alpha,
   Box,
   Button,
   IconButton,
+  Menu,
+  MenuItem,
   Snackbar,
   type Theme,
   useTheme,
@@ -21,7 +27,12 @@ import {
 import { useTranslation } from 'react-i18next'
 import { closeConnection } from 'tauri-plugin-mihomo-api'
 
+import { RulesEditorViewer } from '@/components/profile/rules-editor-viewer'
+import { useProfiles } from '@/hooks/use-profiles'
+import { useClashConfigData } from '@/providers/app-data-context'
 import { showNotice } from '@/services/notice-service'
+import { connectionRules } from '@/utils/connection-rule'
+import { hostForDisplay } from '@/utils/idn'
 import parseTraffic, { parseSpeed } from '@/utils/parse-traffic'
 import { nodeName } from '@/utils/proxy-label'
 
@@ -50,6 +61,16 @@ export function ConnectionDetail({
 }: Props) {
   const [detailId, setDetailId] = useState<string | null>(null)
   const theme = useTheme()
+  const { current } = useProfiles()
+  // Подписка запоминается при открытии: смена текущей не подменяет файл под
+  // открытым редактором.
+  const [ruleDraft, setRuleDraft] = useState<{
+    profile: IProfileItem
+    rule: string
+  } | null>(null)
+  const ruleProfile = current?.option?.rules ? current : undefined
+  const { clashConfig } = useClashConfigData()
+  const globalMode = clashConfig?.mode?.toLowerCase() === 'global'
 
   const active = detailId
     ? activeConnections.find((item) => item.id === detailId)
@@ -76,40 +97,63 @@ export function ConnectionDetail({
   }))
 
   return (
-    <Snackbar
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      open={detail !== undefined}
-      // Закрывают крестик и Esc: щелчок по другой строке открывает её.
-      onClose={(_, reason) => {
-        if (reason !== 'clickaway') onClose()
-      }}
-      sx={{
-        '.MuiSnackbarContent-root': {
-          width: 420,
-          maxWidth: '100%',
-          boxSizing: 'border-box',
-          maxHeight: 'min(560px, calc(100vh - 96px))',
-          overflowY: 'auto',
-          alignItems: 'flex-start',
-          px: 2,
-          py: 1.25,
-          borderRadius: '12px',
-          backgroundColor: theme.palette.background.paper,
-          backgroundImage: 'var(--Paper-overlay)',
-          color: theme.palette.text.primary,
-        },
-        '.MuiSnackbarContent-message': { width: '100%', py: 0.5 },
-      }}
-      message={
-        detail ? (
-          <InnerConnectionDetail
-            data={detail}
-            closed={closed}
-            onClose={onClose}
-          />
-        ) : null
-      }
-    />
+    <>
+      <Snackbar
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        open={detail !== undefined}
+        // Закрывают крестик и Esc: щелчок по другой строке открывает её.
+        onClose={(_, reason) => {
+          if (reason !== 'clickaway') onClose()
+        }}
+        sx={{
+          '.MuiSnackbarContent-root': {
+            width: 420,
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+            maxHeight: 'min(560px, calc(100vh - 96px))',
+            overflowY: 'auto',
+            alignItems: 'flex-start',
+            px: 2,
+            py: 1.25,
+            borderRadius: '12px',
+            backgroundColor: theme.palette.background.paper,
+            backgroundImage: 'var(--Paper-overlay)',
+            color: theme.palette.text.primary,
+          },
+          '.MuiSnackbarContent-message': { width: '100%', py: 0.5 },
+        }}
+        message={
+          detail ? (
+            <InnerConnectionDetail
+              data={detail}
+              closed={closed}
+              onClose={onClose}
+              globalMode={globalMode}
+              onMakeRule={
+                ruleProfile
+                  ? (rule) => {
+                      // Всплывашка лежит выше окон и закрыла бы кнопки редактора.
+                      onClose()
+                      setRuleDraft({ profile: ruleProfile, rule })
+                    }
+                  : undefined
+              }
+            />
+          ) : null
+        }
+      />
+      {ruleDraft ? (
+        <RulesEditorViewer
+          groupsUid={ruleDraft.profile.option?.groups ?? ''}
+          mergeUid={ruleDraft.profile.option?.merge ?? ''}
+          profileUid={ruleDraft.profile.uid}
+          property={ruleDraft.profile.option?.rules ?? ''}
+          open={true}
+          draftRule={ruleDraft.rule}
+          onClose={() => setRuleDraft(null)}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -117,6 +161,9 @@ interface InnerProps {
   data: IConnectionsItem
   closed: boolean
   onClose?: () => void
+  globalMode: boolean
+  /** Своих правил у подписки нет — создавать правило негде. */
+  onMakeRule?: (rule: string) => void
 }
 
 const SectionTitle = ({ children }: { children: ReactNode }) => (
@@ -185,8 +232,20 @@ const stepSx = ({ palette }: Theme) => ({
   },
 })
 
-const InnerConnectionDetail = ({ data, closed, onClose }: InnerProps) => {
+const InnerConnectionDetail = ({
+  data,
+  closed,
+  onClose,
+  globalMode,
+  onMakeRule,
+}: InnerProps) => {
   const { t } = useTranslation()
+  const [ruleMenu, setRuleMenu] = useState<HTMLElement | null>(null)
+  const rules = onMakeRule ? connectionRules(data, globalMode) : []
+  const makeRule = (rule: string) => {
+    setRuleMenu(null)
+    onMakeRule?.(rule)
+  }
   const { metadata } = data
   const steps = [...data.chains].reverse()
   const directLabel = t('shared.labels.direct')
@@ -334,19 +393,71 @@ const InnerConnectionDetail = ({ data, closed, onClose }: InnerProps) => {
         ))}
       </Box>
 
-      {!closed && (
-        <Box sx={{ mt: 2, textAlign: 'right' }}>
-          <Button
-            variant="outlined"
-            color="error"
-            size="small"
-            title={t('connections.components.actions.closeConnection')}
-            onClick={onDelete}
-          >
-            {t('connections.components.actions.closeConnection')}
-          </Button>
+      {rules.length > 0 || !closed ? (
+        <Box
+          sx={{ mt: 2, display: 'flex', justifyContent: 'flex-end', gap: 1 }}
+        >
+          {rules.length > 0 ? (
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<AddRoadRounded />}
+              onClick={(event) =>
+                rules.length === 1
+                  ? makeRule(rules[0].rule)
+                  : setRuleMenu(event.currentTarget)
+              }
+            >
+              {t('connections.components.actions.makeRule')}
+            </Button>
+          ) : null}
+          {!closed && (
+            <Button
+              variant="outlined"
+              color="error"
+              size="small"
+              title={t('connections.components.actions.closeConnection')}
+              onClick={onDelete}
+            >
+              {t('connections.components.actions.closeConnection')}
+            </Button>
+          )}
         </Box>
-      )}
+      ) : null}
+      <Menu
+        anchorEl={ruleMenu}
+        open={!!ruleMenu}
+        onClose={() => setRuleMenu(null)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        // Карточка — всплывашка, она выше обычных меню.
+        sx={{ zIndex: ({ zIndex }) => zIndex.snackbar + 1 }}
+      >
+        {rules.map((item) => (
+          <MenuItem
+            key={item.kind}
+            dense
+            onClick={() => makeRule(item.rule)}
+            sx={{ gap: 2, justifyContent: 'space-between' }}
+          >
+            <span>{t(`connections.components.ruleFrom.${item.kind}`)}</span>
+            <Box
+              component="span"
+              className="cc-mono"
+              sx={{
+                maxWidth: 220,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                fontSize: 12.5,
+                color: 'text.secondary',
+              }}
+            >
+              {item.kind === 'domain' ? hostForDisplay(item.value) : item.value}
+            </Box>
+          </MenuItem>
+        ))}
+      </Menu>
     </Box>
   )
 }

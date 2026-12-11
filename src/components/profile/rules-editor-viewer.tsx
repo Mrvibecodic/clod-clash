@@ -81,6 +81,8 @@ interface Props {
   open: boolean
   /** Своё правило, которое открыть сразу в форме. */
   editRule?: RuleEdit
+  /** Новое правило, заранее набранное в форме. */
+  draftRule?: string
   onClose: () => void
 }
 
@@ -142,8 +144,16 @@ const SectionHeader = ({
 )
 
 export const RulesEditorViewer = (props: Props) => {
-  const { groupsUid, mergeUid, profileUid, property, open, editRule, onClose } =
-    props
+  const {
+    groupsUid,
+    mergeUid,
+    profileUid,
+    property,
+    open,
+    editRule,
+    draftRule,
+    onClose,
+  } = props
   const { t } = useTranslation()
 
   const {
@@ -168,8 +178,9 @@ export const RulesEditorViewer = (props: Props) => {
   const [searching, setSearching] = useState(false)
 
   const [opened] = useState(() => {
-    const form = editRule ? ruleForm(editRule.rule, RULE_TYPES) : null
-    return form && editRule ? { form, edit: editRule } : null
+    const raw = editRule?.rule ?? draftRule
+    const form = raw ? ruleForm(raw, RULE_TYPES) : null
+    return form ? { form, edit: editRule } : null
   })
   const [ruleType, setRuleType] = useState<RuleType>(
     opened?.form.shape ?? RULE_TYPES[0],
@@ -186,7 +197,7 @@ export const RulesEditorViewer = (props: Props) => {
     (openedSubRule && opened?.form.policy) || '',
   )
   const [position, setPosition] = useState<RulePosition>(
-    opened?.edit.position ?? 'prepend',
+    opened?.edit?.position ?? 'prepend',
   )
   const [editing, setEditing] = useState<RuleEdit | null>(opened?.edit ?? null)
   // Место для новых правил, выбранное до правки: правка его не меняет.
@@ -461,7 +472,7 @@ export const RulesEditorViewer = (props: Props) => {
 
   // Открыли с правилом — список прокручивается к его разделу.
   const listRef = useRef<StickyVirtualListHandle>(null)
-  const scrollToRef = useRef(opened?.edit.position)
+  const scrollToRef = useRef(opened?.edit?.position)
   useEffect(() => {
     const target = scrollToRef.current
     if (!target || !ready || !profileLoaded) return
@@ -598,6 +609,7 @@ export const RulesEditorViewer = (props: Props) => {
   const contentField =
     ruleType.name === 'RULE-SET' ? (
       <Autocomplete
+        key="rule-set"
         size="small"
         fullWidth
         options={withCurrent(

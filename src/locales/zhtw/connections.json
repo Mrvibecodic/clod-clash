@@ -44,7 +44,8 @@
     "actions": {
       "active": "活躍",
       "closed": "已關閉",
-      "closeConnection": "關閉連線"
+      "closeConnection": "關閉連線",
+      "makeRule": "Create a rule"
     },
     "columnManager": {
       "title": "欄位設定",
@@ -58,6 +59,11 @@
       "traffic": "Traffic",
       "route": "Route",
       "details": "Details"
+    },
+    "ruleFrom": {
+      "domain": "By domain",
+      "ip": "By IP address",
+      "process": "By app"
     }
   }
 }

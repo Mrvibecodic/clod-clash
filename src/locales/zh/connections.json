@@ -44,7 +44,8 @@
     "actions": {
       "active": "活跃",
       "closed": "已关闭",
-      "closeConnection": "关闭连接"
+      "closeConnection": "关闭连接",
+      "makeRule": "Create a rule"
     },
     "columnManager": {
       "title": "列设置",
@@ -58,6 +59,11 @@
       "traffic": "Traffic",
       "route": "Route",
       "details": "Details"
+    },
+    "ruleFrom": {
+      "domain": "By domain",
+      "ip": "By IP address",
+      "process": "By app"
     }
   }
 }

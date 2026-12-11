@@ -44,7 +44,8 @@
     "actions": {
       "active": "Активные",
       "closed": "Закрытые",
-      "closeConnection": "Закрыть соединение"
+      "closeConnection": "Закрыть соединение",
+      "makeRule": "Создать правило"
     },
     "columnManager": {
       "title": "Столбцы",
@@ -58,6 +59,11 @@
       "traffic": "Трафик",
       "route": "Маршрут",
       "details": "Подробности"
+    },
+    "ruleFrom": {
+      "domain": "По домену",
+      "ip": "По IP-адресу",
+      "process": "По приложению"
     }
   }
 }
