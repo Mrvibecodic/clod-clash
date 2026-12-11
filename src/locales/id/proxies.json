@@ -68,6 +68,7 @@
       "sortDefault": "default",
       "sortDelay": "by delay",
       "sortName": "by name",
+      "hideFailed": "Hide unavailable",
       "notSet": "not set"
     }
   },

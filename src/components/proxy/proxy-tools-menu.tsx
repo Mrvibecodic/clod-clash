@@ -1,6 +1,7 @@
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded'
 import FilterAltOffRounded from '@mui/icons-material/FilterAltOffRounded'
 import FilterAltRounded from '@mui/icons-material/FilterAltRounded'
+import HideSourceRounded from '@mui/icons-material/HideSourceRounded'
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded'
 import MyLocationRounded from '@mui/icons-material/MyLocationRounded'
 import SortByAlphaRounded from '@mui/icons-material/SortByAlphaRounded'
@@ -47,9 +48,11 @@ export const ProxyToolsMenu = ({
 }: Props) => {
   const { t } = useTranslation()
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
-  const { showType, sortType, filterText, textState, testUrl } = headState
+  const { showType, sortType, hideFailed, filterText, textState, testUrl } =
+    headState
   // Точка на кнопке: в меню включено то, что меняет список или проверку.
-  const changed = sortType !== 0 || !!filterText.trim() || !!testUrl?.trim()
+  const changed =
+    sortType !== 0 || !!hideFailed || !!filterText.trim() || !!testUrl?.trim()
 
   const sortLabels = [
     t('proxies.page.menu.sortDefault'),
@@ -114,6 +117,19 @@ export const ProxyToolsMenu = ({
           run: () => {
             ensureOpen?.()
             onHeadState({ showType: !showType })
+          },
+        },
+        {
+          key: 'hideFailed',
+          icon: <HideSourceRounded fontSize="small" />,
+          label: t('proxies.page.menu.hideFailed'),
+          value: hideFailed
+            ? t('shared.statuses.enabled')
+            : t('shared.statuses.disabled'),
+          keepOpen: true,
+          run: () => {
+            ensureOpen?.()
+            onHeadState({ hideFailed: !hideFailed })
           },
         },
         {

@@ -582,6 +582,7 @@ export interface TranslationResources {
         }
         menu: {
           check: string
+          hideFailed: string
           notSet: string
           sort: string
           sortDefault: string

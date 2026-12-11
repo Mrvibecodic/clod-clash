@@ -1,5 +1,6 @@
 import delayManager from '@/services/delay'
 import { failedDelay, usableDelay } from '@/utils/delay-color'
+import { withoutUnavailable } from '@/utils/hide-unavailable'
 import { nodeName } from '@/utils/proxy-label'
 import { compileStringMatcher } from '@/utils/search-matcher'
 
@@ -19,10 +20,15 @@ export function filterSort(
   sortType: ProxySortType,
   direct: string,
   searchState?: ProxySearchState,
+  hideFailed?: { selected?: string },
 ) {
   const fp = filterProxies(proxies, groupName, filterText, direct, searchState)
-  const sp = sortProxies(fp, groupName, sortType, direct)
-  return sp
+  const shown = hideFailed
+    ? withoutUnavailable(fp, hideFailed.selected, (p) =>
+        delayManager.getDelayFix(p, groupName, true),
+      )
+    : fp
+  return sortProxies(shown, groupName, sortType, direct)
 }
 
 /**

@@ -352,6 +352,7 @@ export const useRenderList = (
               matchWholeWord: headState.filterMatchWholeWord,
               useRegularExpression: headState.filterUseRegularExpression,
             },
+            headState.hideFailed ? { selected: group.now } : undefined,
           ),
           favorites,
         )

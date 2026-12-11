@@ -385,6 +385,7 @@ export const translationKeys = [
   'proxies.page.menu.sortDefault',
   'proxies.page.menu.sortDelay',
   'proxies.page.menu.sortName',
+  'proxies.page.menu.hideFailed',
   'proxies.page.menu.notSet',
   'proxies.feedback.notifications.provider.none',
   'proxies.feedback.notifications.provider.allUpdated',
