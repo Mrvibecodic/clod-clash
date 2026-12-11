@@ -61,6 +61,7 @@ import { useVisibility } from '@/hooks/use-visibility'
 import { NARROW_QUERY } from '@/pages/_theme'
 import { showNotice } from '@/services/notice-service'
 import { emptyState } from '@/utils/empty-state'
+import { hostForDisplay } from '@/utils/idn'
 import parseTraffic from '@/utils/parse-traffic'
 import { pressable } from '@/utils/pressable'
 
@@ -260,7 +261,10 @@ const ConnectionsPage = () => {
     const matchConns = selectedConnections.filter((conn) => {
       const { host, destinationIP, process } = conn.metadata
       return (
-        match(host || '') || match(destinationIP || '') || match(process || '')
+        match(host || '') ||
+        match(hostForDisplay(host || '')) ||
+        match(destinationIP || '') ||
+        match(process || '')
       )
     })
 

@@ -1,3 +1,4 @@
+import { hostForDisplay } from '@/utils/idn'
 import { nodeName } from '@/utils/proxy-label'
 
 import { chainNames } from './connection-stats'
@@ -5,7 +6,7 @@ import { outboundClass } from './connection-text'
 
 export const HostText = ({ host, port }: { host?: string; port: string }) => (
   <>
-    {host}
+    {host && hostForDisplay(host)}
     <span className="cc-muted">:{port}</span>
   </>
 )
