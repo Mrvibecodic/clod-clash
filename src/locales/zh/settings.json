@@ -142,6 +142,7 @@
           "clashCore": "Clash 内核",
           "openUwpTool": "UWP 工具",
           "updateGeoData": "更新 GeoData",
+          "flushDnsCache": "Clear the DNS cache",
           "tunnels": {
             "title": "流量隧道管理",
             "localAddr": "本地监听地址",
@@ -729,7 +730,8 @@
         "upgradeNoAnswer": "The core did not answer within {{seconds}} s after the update. If it does not come back by itself, press Restart.",
         "changeSuccess": "内核切换成功",
         "changeFailed": "无法切换内核",
-        "geoDataUpdated": "内核已接受 GeoData 更新请求"
+        "geoDataUpdated": "内核已接受 GeoData 更新请求",
+        "dnsCacheFlushed": "DNS cache cleared"
       },
       "clashService": {
         "uninstallSuccess": "已成功卸载服务",

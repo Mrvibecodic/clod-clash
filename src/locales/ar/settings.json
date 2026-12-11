@@ -142,6 +142,7 @@
           "clashCore": "نواة Clash",
           "openUwpTool": "فتح أداة UWP",
           "updateGeoData": "تحديث البيانات الجغرافية",
+          "flushDnsCache": "Clear the DNS cache",
           "tunnels": {
             "title": "إدارة الأنفاق",
             "localAddr": "عنوان الاستماع المحلي",
@@ -729,7 +730,8 @@
         "upgradeNoAnswer": "The core did not answer within {{seconds}} s after the update. If it does not come back by itself, press Restart.",
         "changeSuccess": "تم تغيير النواة بنجاح",
         "changeFailed": "فشل تغيير النواة",
-        "geoDataUpdated": "قبل النواة طلب تحديث بيانات GeoData"
+        "geoDataUpdated": "قبل النواة طلب تحديث بيانات GeoData",
+        "dnsCacheFlushed": "DNS cache cleared"
       },
       "clashService": {
         "uninstallSuccess": "تم إلغاء تثبيت الخدمة بنجاح",

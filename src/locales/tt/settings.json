@@ -142,6 +142,7 @@
           "clashCore": "Clash ядросы",
           "openUwpTool": "UWP инструментын ачу",
           "updateGeoData": "GeoData яңарту",
+          "flushDnsCache": "Clear the DNS cache",
           "tunnels": {
             "title": "Tunnel İdäräse",
             "localAddr": "Urınçı Adres",
@@ -729,7 +730,8 @@
         "upgradeNoAnswer": "The core did not answer within {{seconds}} s after the update. If it does not come back by itself, press Restart.",
         "changeSuccess": "Ядро уңышлы алыштырылды",
         "changeFailed": "Ядро алыштыру уңышсыз булды",
-        "geoDataUpdated": "Ядро GeoData яңарту соравын кабул итте"
+        "geoDataUpdated": "Ядро GeoData яңарту соравын кабул итте",
+        "dnsCacheFlushed": "DNS cache cleared"
       },
       "clashService": {
         "uninstallSuccess": "Сервис уңышлы салдырылды",

@@ -142,6 +142,7 @@
           "clashCore": "Inti Clash",
           "openUwpTool": "Buka alat UWP",
           "updateGeoData": "Perbarui GeoData",
+          "flushDnsCache": "Clear the DNS cache",
           "tunnels": {
             "title": "Manajemen Terowongan",
             "localAddr": "Alamat Dengarkan Lokal",
@@ -729,7 +730,8 @@
         "upgradeNoAnswer": "The core did not answer within {{seconds}} s after the update. If it does not come back by itself, press Restart.",
         "changeSuccess": "Inti berhasil diubah",
         "changeFailed": "Gagal mengubah inti",
-        "geoDataUpdated": "Core menerima permintaan pembaruan GeoData"
+        "geoDataUpdated": "Core menerima permintaan pembaruan GeoData",
+        "dnsCacheFlushed": "DNS cache cleared"
       },
       "clashService": {
         "uninstallSuccess": "Layanan Berhasil Dicopot",

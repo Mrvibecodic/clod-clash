@@ -142,6 +142,7 @@
           "clashCore": "Clash-Kern",
           "openUwpTool": "UWP-Tool öffnen",
           "updateGeoData": "Geo-Daten aktualisieren",
+          "flushDnsCache": "Clear the DNS cache",
           "tunnels": {
             "title": "Tunnel-Verwaltung",
             "localAddr": "Lokale Abhöradresse",
@@ -729,7 +730,8 @@
         "upgradeNoAnswer": "The core did not answer within {{seconds}} s after the update. If it does not come back by itself, press Restart.",
         "changeSuccess": "Kern erfolgreich gewechselt",
         "changeFailed": "Kernwechsel fehlgeschlagen",
-        "geoDataUpdated": "Der Core hat die GeoData-Aktualisierung entgegengenommen"
+        "geoDataUpdated": "Der Core hat die GeoData-Aktualisierung entgegengenommen",
+        "dnsCacheFlushed": "DNS cache cleared"
       },
       "clashService": {
         "uninstallSuccess": "Service erfolgreich deinstalliert",

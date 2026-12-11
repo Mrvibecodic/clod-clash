@@ -142,6 +142,7 @@
           "clashCore": "Clash 코어",
           "openUwpTool": "UWP 도구 열기",
           "updateGeoData": "GeoData 업데이트",
+          "flushDnsCache": "Clear the DNS cache",
           "tunnels": {
             "title": "터널 관리",
             "localAddr": "로컬 수신 주소",
@@ -729,7 +730,8 @@
         "upgradeNoAnswer": "The core did not answer within {{seconds}} s after the update. If it does not come back by itself, press Restart.",
         "changeSuccess": "코어 변경 성공",
         "changeFailed": "코어 변경 실패",
-        "geoDataUpdated": "코어가 GeoData 업데이트 요청을 접수했습니다"
+        "geoDataUpdated": "코어가 GeoData 업데이트 요청을 접수했습니다",
+        "dnsCacheFlushed": "DNS cache cleared"
       },
       "clashService": {
         "uninstallSuccess": "서비스가 제거되었습니다",

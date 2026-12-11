@@ -965,6 +965,7 @@ export interface TranslationResources {
             alreadyLatestVersion: string
             changeFailed: string
             changeSuccess: string
+            dnsCacheFlushed: string
             geoDataUpdated: string
             restartSuccess: string
             upgradeFailed: string
@@ -1381,6 +1382,7 @@ export interface TranslationResources {
               clashCore: string
               dnsOverwrite: string
               external: string
+              flushDnsCache: string
               ipv6: string
               logLevel: string
               openUwpTool: string

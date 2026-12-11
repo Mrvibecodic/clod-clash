@@ -142,6 +142,7 @@
           "clashCore": "Clashコア",
           "openUwpTool": "UWPツールを開く",
           "updateGeoData": "GeoDataを更新",
+          "flushDnsCache": "Clear the DNS cache",
           "tunnels": {
             "title": "トンネル管理",
             "localAddr": "ローカル待受アドレス",
@@ -729,7 +730,8 @@
         "upgradeNoAnswer": "The core did not answer within {{seconds}} s after the update. If it does not come back by itself, press Restart.",
         "changeSuccess": "コアの切り替えに成功しました。",
         "changeFailed": "コアの切り替えに失敗しました。",
-        "geoDataUpdated": "コアが GeoData の更新要求を受け付けました"
+        "geoDataUpdated": "コアが GeoData の更新要求を受け付けました",
+        "dnsCacheFlushed": "DNS cache cleared"
       },
       "clashService": {
         "uninstallSuccess": "サービスのアンインストールに成功しました。",

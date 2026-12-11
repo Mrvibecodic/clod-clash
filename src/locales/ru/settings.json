@@ -142,6 +142,7 @@
           "clashCore": "Ядро Clash",
           "openUwpTool": "Открыть инструмент UWP",
           "updateGeoData": "Обновить GeoData",
+          "flushDnsCache": "Очистить кэш DNS",
           "tunnels": {
             "title": "Управление туннелями",
             "localAddr": "Локальный адрес прослушивания",
@@ -735,7 +736,8 @@
         "upgradeNoAnswer": "Ядро не ответило за {{seconds}} с после обновления. Если оно не поднимется само, нажмите «Перезапустить».",
         "changeSuccess": "Ядро успешно изменено",
         "changeFailed": "Не удалось сменить ядро",
-        "geoDataUpdated": "Ядро приняло запрос на обновление GeoData"
+        "geoDataUpdated": "Ядро приняло запрос на обновление GeoData",
+        "dnsCacheFlushed": "Кэш DNS очищен"
       },
       "clashService": {
         "uninstallSuccess": "Служба успешно удалена",

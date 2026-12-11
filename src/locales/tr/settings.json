@@ -142,6 +142,7 @@
           "clashCore": "Clash Çekirdeği",
           "openUwpTool": "UWP Aracını Aç",
           "updateGeoData": "GeoData'yı Güncelle",
+          "flushDnsCache": "Clear the DNS cache",
           "tunnels": {
             "title": "Tünel Yönetimi",
             "localAddr": "Yerel Dinleme Adresi",
@@ -729,7 +730,8 @@
         "upgradeNoAnswer": "The core did not answer within {{seconds}} s after the update. If it does not come back by itself, press Restart.",
         "changeSuccess": "Çekirdek başarıyla değiştirildi",
         "changeFailed": "Çekirdek değiştirilemedi",
-        "geoDataUpdated": "Çekirdek GeoData güncelleme isteğini kabul etti"
+        "geoDataUpdated": "Çekirdek GeoData güncelleme isteğini kabul etti",
+        "dnsCacheFlushed": "DNS cache cleared"
       },
       "clashService": {
         "uninstallSuccess": "Hizmet Başarıyla Kaldırıldı",

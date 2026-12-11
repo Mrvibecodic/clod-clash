@@ -142,6 +142,7 @@
           "clashCore": "هسته Clash",
           "openUwpTool": "باز کردن ابزار UWP",
           "updateGeoData": "به‌روزرسانی GeoData",
+          "flushDnsCache": "Clear the DNS cache",
           "tunnels": {
             "title": "مدیریت تونل‌ها",
             "localAddr": "آدرس شنود محلی",
@@ -729,7 +730,8 @@
         "upgradeNoAnswer": "The core did not answer within {{seconds}} s after the update. If it does not come back by itself, press Restart.",
         "changeSuccess": "هسته با موفقیت تغییر کرد",
         "changeFailed": "تغییر هسته ناموفق بود",
-        "geoDataUpdated": "هسته درخواست به‌روزرسانی GeoData را پذیرفت"
+        "geoDataUpdated": "هسته درخواست به‌روزرسانی GeoData را پذیرفت",
+        "dnsCacheFlushed": "DNS cache cleared"
       },
       "clashService": {
         "uninstallSuccess": "سرویس با موفقیت حذف نصب شد",

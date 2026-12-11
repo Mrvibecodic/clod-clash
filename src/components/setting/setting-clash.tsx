@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { useLockFn } from 'ahooks'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { flushDNS } from 'tauri-plugin-mihomo-api'
 
 import { type DialogRef, Switch, TooltipIcon } from '@/components/base'
 import { useClash, useClashInfo } from '@/hooks/use-clash'
@@ -91,6 +92,17 @@ const SettingClash = ({ onError }: Props) => {
       showNotice.error(err)
     }
   }
+
+  const onFlushDns = useLockFn(async () => {
+    try {
+      await flushDNS()
+      showNotice.success(
+        'settings.feedback.notifications.clash.dnsCacheFlushed',
+      )
+    } catch (err) {
+      showNotice.error(err)
+    }
+  })
 
   const handleDnsToggle = useLockFn(async (enable: boolean) => {
     const previous = dnsSettingsEnabled
@@ -397,6 +409,11 @@ const SettingClash = ({ onError }: Props) => {
       <SettingItem
         onClick={onUpdateGeo}
         label={t('settings.sections.clash.form.fields.updateGeoData')}
+      />
+
+      <SettingItem
+        onClick={onFlushDns}
+        label={t('settings.sections.clash.form.fields.flushDnsCache')}
       />
 
       <SettingItem
