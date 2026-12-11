@@ -23,7 +23,7 @@ clippy = ["tauri/test"]
 tracing = []
 
 [build-dependencies]
-tauri-build = { version = "2.7.0", features = [] }
+tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
 clash-verge-draft = { workspace = true }

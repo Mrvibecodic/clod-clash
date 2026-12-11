@@ -476,7 +476,11 @@ impl Tray {
                     };
                     let icon = Some(tauri::image::Image::from_bytes(&icon_bytes)?);
 
-                    logging_error!(Type::Tray, tray.set_icon_with_as_template(icon, template));
+                    if template {
+                        logging_error!(Type::Tray, tray.set_icon_templated(icon));
+                    } else {
+                        logging_error!(Type::Tray, tray.set_icon(icon));
+                    }
                 }
                 Ok::<(), anyhow::Error>(())
             })
@@ -657,18 +661,22 @@ impl Tray {
         let icon = tauri::image::Image::from_bytes(&icon_bytes)?;
 
         #[cfg(target_os = "linux")]
-        let builder = TrayIconBuilder::with_id(TRAY_ID).icon(icon).icon_as_template(false);
+        let builder = TrayIconBuilder::with_id(TRAY_ID).icon(icon);
 
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         let show_menu_on_left_click = verge.tray_event.as_ref().is_some_and(|v| v == "tray_menu");
 
-        #[cfg(not(target_os = "linux"))]
-        let mut builder = TrayIconBuilder::with_id(TRAY_ID).icon(icon).icon_as_template(false);
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        let mut builder = TrayIconBuilder::with_id(TRAY_ID).icon(icon);
         #[cfg(target_os = "macos")]
-        {
-            let is_monochrome = verge.tray_icon.as_ref().is_none_or(|v| v == "monochrome");
-            builder = builder.icon_as_template(is_monochrome);
-        }
+        let mut builder = {
+            let builder = TrayIconBuilder::with_id(TRAY_ID);
+            if verge.tray_icon.as_ref().is_none_or(|v| v == "monochrome") {
+                builder.icon_templated(icon)
+            } else {
+                builder.icon(icon)
+            }
+        };
 
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         {
@@ -732,7 +740,7 @@ fn create_hotkeys(hotkeys: &Option<Vec<String>>) -> HashMap<&str, &str> {
 
 // Сочетание, которое меню трея не примет, роняет сборку всего меню: клавиши
 // цифрового блока не разбираются нигде, а на Windows ещё и модификатор Win
-// (vendor/muda отвергает его как модификатор пункта меню).
+// (muda отвергает его как модификатор пункта меню).
 fn tray_menu_accepts(key: &str, windows: bool) -> bool {
     key.split('+').map(str::trim).all(|token| {
         let token = token.to_uppercase();
