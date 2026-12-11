@@ -28,6 +28,17 @@ describe('разбор трафика', () => {
     for (const [bytes, shown] of comma) assert.equal(parseSpeed(bytes), shown)
   })
 
+  it('с заданными знаками после запятой — ровно столько', () => {
+    assert.equal(parseTraffic(1024 ** 3 * 12.4, 2), '12.40 GB')
+    assert.equal(parseTraffic(1024 ** 3 * 123.456, 2), '123.46 GB')
+    assert.equal(parseTraffic(1024 ** 3 * 999.996, 2), '0.98 TB')
+    assert.equal(parseTraffic(1024 ** 3 * 999.99, 2), '999.99 GB')
+    assert.equal(parseTraffic(512, 2), '512 B')
+    assert.equal(parseTraffic(0, 2), '0 B')
+    setTrafficLocale('ru')
+    assert.equal(parseTraffic(1024 ** 3 * 12.4, 2), '12,40 GB')
+  })
+
   it('разделитель дробной части — по языку, единицы английские', () => {
     setTrafficLocale('ru')
     assert.equal(parseTraffic(1024 ** 3 * 12.4), '12,4 GB')

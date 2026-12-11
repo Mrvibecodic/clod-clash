@@ -784,10 +784,10 @@ const ProfileItemBase = (props: ProfileItemProps) => {
                 title={t('shared.labels.usedTotal')}
                 sx={{ whiteSpace: 'nowrap' }}
               >
-                {parseTraffic(upload + download)} /{' '}
+                {parseTraffic(upload + download, 2)} /{' '}
                 {unlimitedTraffic
                   ? t('profiles.components.profileItem.labels.unlimited')
-                  : parseTraffic(total)}
+                  : parseTraffic(total, 2)}
               </Box>
               <Box
                 component="span"
