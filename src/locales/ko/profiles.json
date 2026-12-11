@@ -153,6 +153,7 @@
         "unreachable": "Could not reach the provider",
         "addFailed": "Could not add",
         "hint": "Your provider gives you the link. The name, expiry and traffic come with it",
+        "clipboardEmpty": "There is no text in the clipboard",
         "loading1": "Looking at what is behind that link. Usually faster than reading this line",
         "loading2": "Fetching your servers. They are already running, honestly",
         "loading3": "Asking where you would like to live on the internet today…",
@@ -179,7 +180,8 @@
       },
       "actions": {
         "useFile": "Your own config file",
-        "useLink": "Back to the link"
+        "useLink": "Back to the link",
+        "pasteLink": "Paste the link from the clipboard"
       }
     },
     "proxiesEditor": {

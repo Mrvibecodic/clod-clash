@@ -23,6 +23,7 @@ import { ServerSelect, ServerSelectRow } from '@/components/home/server-select'
 import { SessionTraffic } from '@/components/home/session-traffic'
 import { SubscriptionCard } from '@/components/home/subscription-card'
 import { TunStatus } from '@/components/home/tun-status'
+import { PasteLinkAdornment } from '@/components/profile/paste-link-button'
 import { addStageText, useAddStage } from '@/hooks/use-add-stage'
 import { useConnectButton } from '@/hooks/use-connect-button'
 import { useProfiles } from '@/hooks/use-profiles'
@@ -103,6 +104,13 @@ const HomeSimplePage = () => {
                 if (event.key === 'Enter') void addSubscription()
               }}
               placeholder={t('home.pages.simple.subscriptionPlaceholder')}
+              slotProps={{
+                input: {
+                  endAdornment: (
+                    <PasteLinkAdornment disabled={adding} onPaste={setSubUrl} />
+                  ),
+                },
+              }}
             />
             <Button
               variant="contained"

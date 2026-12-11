@@ -54,6 +54,7 @@ import { clockSkew } from '@/utils/subscription-status'
 import { version } from '@root/package.json'
 
 import { FileInput } from './file-input'
+import { PasteLinkAdornment } from './paste-link-button'
 
 interface Props {
   onChange: (isActivating?: boolean) => void
@@ -855,6 +856,20 @@ export function ProfileViewer({ onChange, ref }: ProfileViewerProps) {
                   label={t(
                     'profiles.modals.profileForm.fields.subscriptionUrl',
                   )}
+                  slotProps={
+                    isNew
+                      ? {
+                          input: {
+                            endAdornment: (
+                              <PasteLinkAdornment
+                                disabled={loading}
+                                onPaste={field.onChange}
+                              />
+                            ),
+                          },
+                        }
+                      : undefined
+                  }
                 />
               )}
             />

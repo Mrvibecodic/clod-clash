@@ -395,6 +395,7 @@ export interface TranslationResources {
         }
         profileForm: {
           actions: {
+            pasteLink: string
             useFile: string
             useLink: string
           }
@@ -409,6 +410,7 @@ export interface TranslationResources {
             addFailed: string
             channelOff: string
             channelOn: string
+            clipboardEmpty: string
             failed: string
             fileAdded: string
             hint: string

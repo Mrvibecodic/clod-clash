@@ -13,6 +13,7 @@
     "core:window:allow-start-dragging",
     "core:window:allow-start-resize-dragging",
     "dialog:allow-open",
-    "clipboard-manager:allow-write-text"
+    "clipboard-manager:allow-write-text",
+    "clipboard-manager:allow-read-text"
   ]
 }
