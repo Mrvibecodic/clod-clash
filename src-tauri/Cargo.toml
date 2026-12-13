@@ -68,7 +68,7 @@ sysproxy = { git = "https://github.com/clash-verge-rev/sysproxy-rs", rev = "89ad
 network-interface = { version = "2.0.5", features = ["serde"] }
 netdev = { version = "0.46.3", default-features = false, features = ["gateway"] }
 tauri-plugin-shell = "2.3.5"
-tauri-plugin-dialog = "2.7.1"
+tauri-plugin-dialog = "2.9.0"
 tauri-plugin-deep-link = "2.4.9"
 tauri-plugin-window-state = "2.4.1"
 tauri-plugin-autostart = "2.5.1"
