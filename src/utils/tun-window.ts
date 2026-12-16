@@ -148,5 +148,23 @@ export const STACKS = [
   { value: 'mips', label: 'MIPS' },
 ]
 
+const CAPPED_STACKS = ['system', 'mixed']
+
+/** Стекам `system` и `mixed` на Windows нужно разрешение в брандмауэре. */
+export const stackNeedsFirewall = (stack: string) =>
+  CAPPED_STACKS.includes(stack.toLowerCase())
+
+/** Клиент мог заменить стек подписки: на Windows, при «Auto», применён не
+ * `system` и не `mixed`. Какой стек умолчание — знает только бэкенд. */
+export const mayReplaceSubscriptionStack = (
+  os: string,
+  chosenByHand: boolean,
+  effectiveStack: string,
+) =>
+  os === 'windows' &&
+  !chosenByHand &&
+  effectiveStack !== '' &&
+  !stackNeedsFirewall(effectiveStack)
+
 export const stackLabel = (value: string) =>
   STACKS.find((stack) => stack.value === value.toLowerCase())?.label ?? value

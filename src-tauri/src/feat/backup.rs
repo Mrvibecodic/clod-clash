@@ -140,6 +140,7 @@ pub(crate) const MACHINE_LOCAL_KEYS: &[&str] = &[
     "window_pos_advanced",
     "core_log_keys_unpinned",
     "tun_window_defaults_unpinned",
+    "tun_stack_unpinned",
     "core_default_moved",
 ];
 
@@ -632,6 +633,7 @@ mod tests {
             window_pos_advanced: Some((10, 20)),
             core_log_keys_unpinned: Some(true),
             tun_window_defaults_unpinned: Some(true),
+            tun_stack_unpinned: Some(true),
             core_default_moved: Some(true),
             language: Some("ru".into()),
             ..IVerge::default()

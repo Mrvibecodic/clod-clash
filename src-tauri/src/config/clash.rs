@@ -235,6 +235,23 @@ impl IClashTemp {
         !stale.is_empty()
     }
 
+    /// Шаблоны прошлых версий записывали `gvisor` умолчанием, и «Auto» в окне
+    /// TUN значил бы его и после смены умолчания. Выбор в окне живёт отдельно,
+    /// в `tun_stack`; другой стек в файле вписан руками — его не трогаем.
+    pub fn unpin_tun_stack(map: &mut Mapping) -> bool {
+        let Some(tun) = map.get_mut("tun").and_then(Value::as_mapping_mut) else {
+            return false;
+        };
+        let stock = tun
+            .get("stack")
+            .and_then(Value::as_str)
+            .is_some_and(|stack| stack.trim().eq_ignore_ascii_case("gvisor"));
+        if stock {
+            tun.remove("stack");
+        }
+        stock
+    }
+
     pub async fn save_config(&self) -> Result<()> {
         help::save_yaml(&dirs::clash_path()?, &self.0, Some(help::CLASH_CONFIG_HEADER)).await
     }

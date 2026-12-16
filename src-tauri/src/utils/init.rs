@@ -587,6 +587,7 @@ async fn initialize_config_files() -> Result<()> {
             IClashTemp::unpin_tun_window_defaults,
             "tun.mtu, tun.route-exclude-address and tun.auto-redirect",
         ),
+        ("tun_stack_unpinned", IClashTemp::unpin_tun_stack, "tun.stack"),
     ] {
         if let Err(e) = unpin_once(flag, unpin, what).await {
             logging!(warn, Type::Setup, "Failed to unpin {}: {}", what, e);
@@ -1019,6 +1020,30 @@ mod tests {
             !fix.contains("Config::") && !fix.contains("reload_config_after_fix"),
             "{fix}"
         );
+    }
+
+    #[test]
+    fn every_unpinning_runs_at_start_up_under_a_flag_the_settings_keep() {
+        use crate::utils::source_scan::{fn_body, without_test_modules};
+        let init = without_test_modules(include_str!("init.rs"));
+        let files = fn_body(init, "async fn initialize_config_files()").unwrap_or_default();
+        for (flag, unpin) in [
+            ("core_log_keys_unpinned", "IClashTemp::unpin_legacy_defaults"),
+            ("tun_window_defaults_unpinned", "IClashTemp::unpin_tun_window_defaults"),
+            ("tun_stack_unpinned", "IClashTemp::unpin_tun_stack"),
+        ] {
+            assert!(files.contains(&format!("\"{flag}\"")), "{flag}");
+            assert!(files.contains(unpin), "{unpin}");
+            let mut verge = Mapping::new();
+            verge.insert(flag.into(), true.into());
+            let read = serde_yaml_ng::from_value::<crate::config::IVerge>(Value::Mapping(verge)).unwrap_or_default();
+            let kept = serde_yaml_ng::to_value(&read).unwrap_or_default();
+            assert_eq!(
+                kept.get(flag),
+                Some(&Value::Bool(true)),
+                "{flag} is lost when the settings are saved"
+            );
+        }
     }
 
     fn settings(core: Option<&str>, moved: Option<bool>) -> Mapping {

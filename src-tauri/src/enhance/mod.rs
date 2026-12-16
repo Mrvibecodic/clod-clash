@@ -2839,6 +2839,55 @@ mod tests {
     }
 
     #[test]
+    fn only_the_stock_stack_of_old_installs_is_unpinned() {
+        use crate::config::IClashTemp;
+        for stock in ["gvisor", "gVisor", "\" gvisor \""] {
+            let mut written = mapping(&format!(
+                "{{tun: {{enable: true, stack: {stock}, mtu: 1400}}, port: 1}}"
+            ));
+            assert!(IClashTemp::unpin_tun_stack(&mut written), "{stock}");
+            assert_eq!(written, mapping("{tun: {enable: true, mtu: 1400}, port: 1}"), "{stock}");
+            assert!(!IClashTemp::unpin_tun_stack(&mut written), "{stock}");
+        }
+        for kept in [
+            "{tun: {stack: system}}",
+            "{tun: {stack: mixed}}",
+            "{tun: {stack: mips}}",
+            "{tun: {stack: 1}}",
+            "{tun: {enable: true}}",
+            "{tun: ~}",
+            "{mixed-port: 7897}",
+        ] {
+            let mut written = mapping(kept);
+            assert!(!IClashTemp::unpin_tun_stack(&mut written), "{kept}");
+            assert_eq!(written, mapping(kept), "{kept}");
+        }
+    }
+
+    #[test]
+    fn the_stack_of_the_subscription_and_of_the_window_outlive_the_unpinning() {
+        let mut clash = mapping("{tun: {stack: gvisor}}");
+        assert!(crate::config::IClashTemp::unpin_tun_stack(&mut clash));
+        let app = clash
+            .get("tun")
+            .and_then(serde_yaml_ng::Value::as_mapping)
+            .cloned()
+            .unwrap_or_default();
+
+        let mut asked = mapping("{stack: gvisor}");
+        super::ladder_tun(&mut asked, app.clone(), &super::TunOverrides::default());
+        assert_eq!(asked.get("stack"), Some(&serde_yaml_ng::Value::from("gvisor")));
+
+        let mut chosen = mapping("{}");
+        super::ladder_tun(
+            &mut chosen,
+            app,
+            &super::parse_tun_overrides(Some("gvisor"), None, None),
+        );
+        assert_eq!(chosen.get("stack"), Some(&serde_yaml_ng::Value::from("gvisor")));
+    }
+
+    #[test]
     fn an_empty_window_leaves_the_subscription_mtu() {
         let app = mapping("{enable: false, auto-route: true, auto-detect-interface: true}");
         let mut tun = mapping("{mtu: 1280}");
@@ -2851,19 +2900,22 @@ mod tests {
 
     #[test]
     fn a_silent_subscription_gets_the_app_defaults() {
-        for app in [
-            mapping("{stack: gvisor, strict-route: false, dns-hijack: [\"any:53\"]}"),
-            crate::config::IClashTemp::template()
-                .0
+        let template = crate::config::IClashTemp::template().0;
+        let mut written_by_an_old_template =
+            mapping("{tun: {stack: gvisor, strict-route: false, dns-hijack: [\"any:53\"]}}");
+        assert!(crate::config::IClashTemp::unpin_tun_stack(
+            &mut written_by_an_old_template
+        ));
+        for app in [written_by_an_old_template, template] {
+            let app = app
                 .get("tun")
                 .and_then(serde_yaml_ng::Value::as_mapping)
                 .cloned()
-                .unwrap_or_default(),
-        ] {
+                .unwrap_or_default();
             let mut tun = mapping("{}");
             super::ladder_tun(&mut tun, app, &super::TunOverrides::default());
             assert_eq!(tun.get("strict-route"), Some(&serde_yaml_ng::Value::from(false)));
-            assert_eq!(tun.get("stack"), Some(&serde_yaml_ng::Value::from("gvisor")));
+            assert_eq!(tun.get("stack"), Some(&serde_yaml_ng::Value::from("mips")));
             assert_eq!(tun.get("dns-hijack"), Some(&mapping_value("[\"any:53\"]")));
         }
     }

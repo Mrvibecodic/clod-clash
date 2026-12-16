@@ -4,7 +4,9 @@ import { describe, it } from 'node:test'
 import {
   TUN_RESET,
   dnsHijackSetting,
+  mayReplaceSubscriptionStack,
   mtuIsValid,
+  stackNeedsFirewall,
   tunFieldsFrom,
   tunOverrides,
   tunPatch,
@@ -24,6 +26,20 @@ const TEMPLATE = {
 const RUNTIME = { ...TEMPLATE, mtu: 1280, device: 'from-subscription' }
 
 describe('окно TUN', () => {
+  it('подмена стека подписки видна при любом стеке по умолчанию', () => {
+    for (const stack of ['mips', 'Mips', 'gvisor', 'gVisor']) {
+      assert.equal(mayReplaceSubscriptionStack('windows', false, stack), true)
+      assert.equal(stackNeedsFirewall(stack), false)
+    }
+    for (const stack of ['system', 'Mixed', '']) {
+      assert.equal(mayReplaceSubscriptionStack('windows', false, stack), false)
+    }
+    assert.equal(mayReplaceSubscriptionStack('windows', true, 'mips'), false)
+    assert.equal(mayReplaceSubscriptionStack('linux', false, 'mips'), false)
+    assert.equal(stackNeedsFirewall('System'), true)
+    assert.equal(stackNeedsFirewall(''), false)
+  })
+
   it('открыли и сохранили без изменений — в файл ничего не пишется', () => {
     for (const os of ['windows', 'linux', 'macos']) {
       const initial = tunFieldsFrom(TEMPLATE, RUNTIME, os)
