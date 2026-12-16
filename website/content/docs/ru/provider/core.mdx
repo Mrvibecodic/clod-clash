@@ -39,7 +39,7 @@ macOS) и `tproxy-port` (Linux); `external-ui*` и `external-controller-tls` и�
 ## Сетевой стек TUN
 
 Стек берётся из шаблона (`tun.stack`): `gvisor`, `system`, `mixed` или `mips`. Без стека в шаблоне
-«Auto» означает **gvisor**. Выбор пользователя в окне «Режим TUN» важнее шаблона.
+«Auto» означает **mips**. Выбор пользователя в окне «Режим TUN» важнее шаблона.
 
 <Callout type="warn">
 На Windows стеки `system` и `mixed` из шаблона не берутся — только явным выбором пользователя: они

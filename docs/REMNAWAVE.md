@@ -143,7 +143,7 @@ profile.store-selected: true, profile.store-fake-ip: true
 | `mixed-port` | `7897`. Порт вне 1–65535, записанный строкой (`"7890"`) или совпадающий со служебным портом приложения заменяется на `7897` |
 | `log-level` | `info` |
 | `unified-delay` | `true` |
-| `tun.stack` | `gvisor`. Понимаются `gvisor`, `system`, `mixed` и `mips` в любом регистре; другое значение отбрасывается, и действует умолчание. **На Windows `system` и `mixed` из шаблона не берутся** — см. [5](#5-подводные-камни) |
+| `tun.stack` | `mips`. Понимаются `gvisor`, `system`, `mixed` и `mips` в любом регистре; другое значение отбрасывается, и действует умолчание. **На Windows `system` и `mixed` из шаблона не берутся** — см. [5](#5-подводные-камни) |
 | `tun.strict-route` | `false` |
 | `tun.dns-hijack` | `any:53` |
 

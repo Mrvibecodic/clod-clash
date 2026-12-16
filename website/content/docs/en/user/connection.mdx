@@ -59,8 +59,9 @@ checks that traffic really goes through the tunnel and warns you if it doesn't.
 
 In the "TUN Mode" window (the gear next to the "TUN Mode" switch in the settings)
 you choose the stack: `gvisor`, `system`, `mixed` or `mips`. "Auto" is the stack from the
-subscription, or **gvisor** if there is none there. `mips` is Mihomo's own stack; like
-`gvisor`, it doesn't open a local listener.
+subscription, or **mips** if there is none there. `mips` is Mihomo's own stack; like
+`gvisor`, it doesn't open a local listener, but on Windows and Linux it loads the
+processor noticeably less. If something doesn't work with it, pick `gvisor`.
 
 <Shot src="ru/tun-dialog.png" alt="The “TUN Mode” window: stack and routing" width={720} />
 
