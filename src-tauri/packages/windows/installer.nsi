@@ -783,8 +783,13 @@ Section WebView2
   ${Else}
     ReadRegStr $4 HKLM "SOFTWARE\Microsoft\EdgeUpdate\Clients\${WEBVIEW2APPGUID}" "pv"
   ${EndIf}
+  ; Версия 0.0.0.0 значит то же, что её отсутствие: WebView2 не установлен.
   ${If} $4 == ""
+  ${OrIf} $4 == "0.0.0.0"
     ReadRegStr $4 HKCU "SOFTWARE\Microsoft\EdgeUpdate\Clients\${WEBVIEW2APPGUID}" "pv"
+  ${EndIf}
+  ${If} $4 == "0.0.0.0"
+    StrCpy $4 ""
   ${EndIf}
 
   ${If} $4 == ""
@@ -828,8 +833,8 @@ Section WebView2
         ${If} $1 = 0
           DetailPrint "$(webview2InstallSuccess)"
         ${Else}
+          ; Установку это не срывает: приложение предложит поставить WebView2 само.
           DetailPrint "$(webview2InstallError)"
-          Abort "$(webview2AbortError)"
         ${EndIf}
       webview2_done:
     ${EndIf}
