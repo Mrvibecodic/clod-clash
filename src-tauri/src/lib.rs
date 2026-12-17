@@ -165,6 +165,7 @@ mod app_init {
             cmd::take_pending_notices,
             cmd::take_unseen_device_refusals,
             cmd::stop_listening_notices,
+            cmd::page_is_up,
             cmd::entry_lightweight_mode,
             cmd::uninstall_service,
             cmd::is_service_available,

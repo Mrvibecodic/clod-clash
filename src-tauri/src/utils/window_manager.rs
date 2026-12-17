@@ -1,7 +1,7 @@
 use crate::{
     core::{handle, notification::NotificationSystem},
     process::AsyncHandler,
-    utils::resolve::window::build_new_window,
+    utils::resolve::{page_watch, window::build_new_window},
 };
 use clash_verge_limiter::Limiter;
 use clash_verge_logging::{Type, logging};
@@ -321,6 +321,7 @@ impl WindowManager {
     pub fn destroy_main_window() -> WindowOperationResult {
         if let Some(window) = Self::get_main_window() {
             crate::core::notification::frontend_stopped_listening();
+            page_watch::the_page_is_lost();
             let _ = window.destroy();
             logging!(info, Type::Window, "Окно уничтожено");
             // Потоки страницы (трафик, соединения, журнал) у плагина живут

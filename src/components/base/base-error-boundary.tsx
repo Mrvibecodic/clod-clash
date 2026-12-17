@@ -4,6 +4,8 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useRouteError } from 'react-router'
 
+import { useLoadingOverlay } from '@/pages/_layout/hooks/use-loading-overlay'
+
 interface Exit {
   label: string
   onClick: () => void
@@ -19,6 +21,8 @@ function ErrorFallback({
   exits?: Exit[]
 }) {
   const { t } = useTranslation()
+  // Сбой до первого показа интерфейса: иначе экран загрузки закрывал бы ошибку.
+  useLoadingOverlay()
   const errorMessage = error instanceof Error ? error.message : String(error)
   const errorStack = error instanceof Error ? error.stack : undefined
 

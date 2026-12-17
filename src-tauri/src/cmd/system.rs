@@ -27,6 +27,12 @@ pub async fn take_unseen_device_refusals() -> Vec<serde_json::Value> {
     refusals
 }
 
+/// Интерфейс показан: окно не осталось на экране загрузки.
+#[tauri::command]
+pub fn page_is_up() {
+    crate::utils::resolve::page_watch::the_page_is_up();
+}
+
 #[tauri::command]
 pub fn stop_listening_notices() {
     crate::core::notification::frontend_stopped_listening();

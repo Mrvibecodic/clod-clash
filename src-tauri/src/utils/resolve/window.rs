@@ -8,7 +8,10 @@ use tauri::webview::PageLoadEvent;
 use tauri::{Theme, WebviewWindow};
 
 use crate::{
-    config::Config, core::handle, process::AsyncHandler, utils::resolve::window_script::build_window_initial_script,
+    config::Config,
+    core::handle,
+    process::AsyncHandler,
+    utils::resolve::{page_watch, window_script::build_window_initial_script},
 };
 use clash_verge_logging::{Type, logging, logging_error};
 
@@ -416,10 +419,17 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
                 // Прежняя страница ушла вместе со слушателями; новая скажет о
                 // себе, когда заберёт очередь.
                 crate::core::notification::frontend_stopped_listening();
+                page_watch::expect_a_page();
                 return;
             }
 
-            shown_on_load.store(true, Ordering::Release);
+            // Следующие загрузки бывают и у спрятанного в трей окна: вместо
+            // погибшей страницы движок сам грузит страницу сбоя. На macOS
+            // перезагрузка идёт перед показом, и показать окно должна она.
+            let shown_before = shown_on_load.swap(true, Ordering::AcqRel);
+            if shown_before && !cfg!(target_os = "macos") {
+                return;
+            }
 
             logging_error!(Type::Window, window.show());
             logging_error!(Type::Window, window.set_focus());
@@ -435,6 +445,8 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
     }
 
     builder = builder.background_color(background_color);
+
+    page_watch::expect_a_page();
 
     match builder.build() {
         Ok(window) => {
@@ -455,7 +467,10 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
             take_webview_needs_reload();
             Ok(window)
         }
-        Err(e) => Err(e.to_string()),
+        Err(e) => {
+            page_watch::the_page_is_lost();
+            Err(e.to_string())
+        }
     }
 }
 

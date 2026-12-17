@@ -22,6 +22,7 @@ use clash_verge_signal;
 
 pub mod dns;
 pub mod manual_resize;
+pub mod page_watch;
 pub mod scheme;
 pub use scheme::resolve_scheme;
 pub mod window;

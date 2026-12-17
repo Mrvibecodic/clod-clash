@@ -615,6 +615,11 @@ export const stopListeningNotices = async () => {
   return invoke<void>('stop_listening_notices')
 }
 
+/** Интерфейс показан; не дождавшись этого, бэкенд чинит окно. */
+export const pageIsUp = async () => {
+  return invoke<void>('page_is_up')
+}
+
 export const getConnectSessionStart = async () => {
   return invoke<number | null>('get_connect_session_start')
 }
