@@ -242,6 +242,18 @@ dns:
   missingRuleSets: "The subscription has no rule set named {names} — the core would refuse to load such a config."
   subscriptionChanged: "The subscription changed while the page was being saved. Open the DNS page again."
 windowTrouble:
+  missing:
+    body: "The app window is drawn by Microsoft Edge WebView2, a Windows component this computer does not have. Until it is there, the app works from the tray only.\n\nInstall it? This needs the internet, and the app restarts afterwards."
+    agree: Install
+  installed:
+    body: "Microsoft Edge WebView2 is installed. The app has to restart to open its window."
+    agree: Restart
+  refused:
+    body: "The app window does not open: {reason}\n\nThe app keeps working in the tray. Install Microsoft Edge WebView2 again? This needs the internet."
+    agree: Install
+  byHand:
+    body: "The window still cannot open: Microsoft Edge WebView2 does not work. You can install it from the Microsoft page and then open the window from the tray."
+    agree: Open the page
   closed:
     body: "The app window stopped working several times and has been closed. The app keeps working in the tray."
     agree: Open the window

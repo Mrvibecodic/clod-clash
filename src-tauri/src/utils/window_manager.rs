@@ -1,3 +1,5 @@
+#[cfg(target_os = "windows")]
+use crate::utils::resolve::webview_runtime;
 use crate::{
     core::{handle, notification::NotificationSystem},
     process::AsyncHandler,
@@ -277,6 +279,27 @@ impl WindowManager {
 
     pub fn create_window() -> Pin<Box<dyn Future<Output = bool> + Send>> {
         Box::pin(async move {
+            #[cfg(target_os = "windows")]
+            if let Some(why) = webview_runtime::why_there_can_be_no_window() {
+                logging!(error, Type::Window, "Окно не открыть: {:?}", why);
+                webview_runtime::help_with_the_window(why);
+                return false;
+            }
+
+            match Self::build_the_window().await {
+                Ok(()) => true,
+                Err(e) => {
+                    logging!(error, Type::Window, "Не удалось создать новое окно: {}", e);
+                    #[cfg(target_os = "windows")]
+                    webview_runtime::help_with_the_window(webview_runtime::NoWindow::Refused(e));
+                    false
+                }
+            }
+        })
+    }
+
+    pub fn build_the_window() -> Pin<Box<dyn Future<Output = Result<(), String>> + Send>> {
+        Box::pin(async move {
             logging!(info, Type::Window, "Начинаю создание главного окна");
 
             // Окно строит один строитель за раз: проверка метки и вставка окна
@@ -286,27 +309,19 @@ impl WindowManager {
             let _one_builder = ONE_BUILDER.lock().await;
             if Self::get_main_window().is_some() {
                 logging!(info, Type::Window, "Главное окно уже создано другим запросом");
-                return true;
+                return Ok(());
             }
 
             #[cfg(target_os = "macos")]
             Self::set_macos_activation_policy_regular();
 
-            match build_new_window().await {
-                Ok(_) => {
-                    logging!(
-                        info,
-                        Type::Window,
-                        "Новое окно успешно создано, ожидаю отрисовки фронтенда для показа"
-                    );
-
-                    true
-                }
-                Err(e) => {
-                    logging!(error, Type::Window, "Не удалось создать новое окно: {}", e);
-                    false
-                }
-            }
+            build_new_window().await?;
+            logging!(
+                info,
+                Type::Window,
+                "Новое окно успешно создано, ожидаю отрисовки фронтенда для показа"
+            );
+            Ok(())
         })
     }
 

@@ -438,6 +438,9 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
     #[cfg(target_os = "windows")]
     {
         builder = builder.additional_browser_args(WEBVIEW2_BROWSER_ARGS);
+        if let Some(folder) = super::webview_runtime::spare_data_folder() {
+            builder = builder.data_directory(folder);
+        }
     }
 
     if let Some(theme) = resolved_theme {

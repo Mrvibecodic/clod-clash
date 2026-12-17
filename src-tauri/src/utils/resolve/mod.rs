@@ -27,6 +27,8 @@ pub mod page_repair;
 pub mod page_watch;
 pub mod scheme;
 pub use scheme::resolve_scheme;
+#[cfg(target_os = "windows")]
+pub mod webview_runtime;
 pub mod window;
 pub mod window_script;
 

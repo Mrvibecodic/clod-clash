@@ -147,6 +147,15 @@ pub async fn exit_lightweight_mode() -> bool {
     }
     record_state_and_log(LightweightState::Exiting);
     WindowManager::show_main_window().await;
+    listen_to_the_new_window().await;
+    cancel_light_weight_timer();
+    record_state_and_log(LightweightState::Normal);
+    refresh_lightweight_tray_state().await;
+    true
+}
+
+/// Слушатели автоматического лёгкого режима живут у окна и с ним пропадают.
+pub async fn listen_to_the_new_window() {
     let enable_auto_light_weight_mode = Config::verge()
         .await
         .data_arc()
@@ -156,10 +165,6 @@ pub async fn exit_lightweight_mode() -> bool {
         setup_window_close_listener();
         setup_webview_focus_listener();
     }
-    cancel_light_weight_timer();
-    record_state_and_log(LightweightState::Normal);
-    refresh_lightweight_tray_state().await;
-    true
 }
 
 /// Убрать окно, в каком бы состоянии режим ни застали: окно бывает и в самом

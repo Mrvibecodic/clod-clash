@@ -261,6 +261,9 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     utils::linux::workarounds::apply_wayland_webkit_fix();
 
+    #[cfg(target_os = "windows")]
+    resolve::webview_runtime::look_at_start();
+
     let builder = app_init::setup_plugins(tauri::Builder::default())
         .setup(|app| {
             fn log_setup_panic(stage: &str, panic: Box<dyn std::any::Any + Send>) {
