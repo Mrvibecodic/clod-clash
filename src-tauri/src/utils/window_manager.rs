@@ -339,6 +339,31 @@ impl WindowManager {
         WindowOperationResult::Failed
     }
 
+    /// Дождаться, пока убранное окно исчезнет совсем — вместе с вопросом о
+    /// выходе, который приложение получает после последнего окна.
+    #[cfg(target_os = "windows")]
+    pub async fn wait_until_the_window_is_gone() {
+        // Новое окно показывает `show_main_window`, а он частые показы отклоняет.
+        tokio::time::sleep(Duration::from_millis(WINDOW_OPERATION_DEBOUNCE_MS)).await;
+        for _ in 0..100 {
+            if Self::get_main_window().is_none() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let (passed, main_thread_has_passed) = tokio::sync::oneshot::channel();
+        let asked = handle::Handle::app_handle().run_on_main_thread(move || {
+            let _ = passed.send(());
+        });
+        if asked.is_err()
+            || tokio::time::timeout(ACTIVATE_TIMEOUT, main_thread_has_passed)
+                .await
+                .is_err()
+        {
+            logging!(warn, Type::Window, "Прежнее окно не подтвердило закрытие");
+        }
+    }
+
     fn get_window_status_info() -> String {
         let (window, state) = Self::get_main_window_with_state();
         let is_visible = Self::is_main_window_visible(window.as_ref());

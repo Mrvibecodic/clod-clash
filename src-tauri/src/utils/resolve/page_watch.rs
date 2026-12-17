@@ -26,6 +26,8 @@ static LIVE_PAGE: AtomicU64 = AtomicU64::new(0);
 /// успевшая ожить раньше, чем её начали ждать, сошла бы за молчащую.
 pub fn expect_a_page() {
     let page = EXPECTED_PAGE.fetch_add(1, Ordering::AcqRel) + 1;
+    #[cfg(target_os = "windows")]
+    let window = super::page_repair::a_new_page_begins();
     AsyncHandler::spawn(move || async move {
         if stays_silent(page).await {
             logging!(
@@ -34,6 +36,10 @@ pub fn expect_a_page() {
                 "Интерфейс не появился за {} с после загрузки страницы",
                 COMES_UP_WITHIN_SECS
             );
+            // На macOS о гибели страницы сообщает сама система, на Linux движок
+            // о ней молчит: там остаётся запись в журнале.
+            #[cfg(target_os = "windows")]
+            super::page_repair::see_to(super::page_repair::Trouble::NeverCameUp, window).await;
         }
     });
 }
@@ -47,6 +53,12 @@ pub fn the_page_is_lost() {
 /// Страница показала интерфейс (или экран сбоя с кнопками).
 pub fn the_page_is_up() {
     LIVE_PAGE.store(EXPECTED_PAGE.load(Ordering::Acquire), Ordering::Release);
+}
+
+/// Интерфейс страницы, которая сейчас в окне, на месте.
+#[cfg(target_os = "windows")]
+pub fn is_up() -> bool {
+    LIVE_PAGE.load(Ordering::Acquire) == EXPECTED_PAGE.load(Ordering::Acquire)
 }
 
 /// Секунды отсчитываются сном задачи, а не часами: часы на Windows идут и во

@@ -142,6 +142,9 @@ objc2-app-kit = { version = "0.3.2", features = [
 deelevate = { workspace = true }
 runas = "=1.2.0"
 winreg = "0.56.0"
+# Те же версии, что у Tauri: сбои движка окна слушаются у его же объектов.
+webview2-com = "0.39.1"
+windows-core = "0.62.2"
 
 [lints]
 workspace = true

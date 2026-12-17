@@ -1070,6 +1070,8 @@ dependencies = [
  "tokio-util",
  "warp",
  "webpki-roots",
+ "webview2-com",
+ "windows-core 0.62.2",
  "windows-sys 0.61.2",
  "winreg 0.56.0",
  "x25519-dalek",

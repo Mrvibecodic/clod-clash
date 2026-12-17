@@ -446,10 +446,14 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
 
     builder = builder.background_color(background_color);
 
+    #[cfg(target_os = "windows")]
+    super::page_repair::a_window_is_being_built(&shown);
     page_watch::expect_a_page();
 
     match builder.build() {
         Ok(window) => {
+            #[cfg(target_os = "windows")]
+            super::page_repair::listen_to_the_engine(&window);
             logging_error!(Type::Window, window.set_background_color(Some(background_color)));
             apply_window_size_for_mode(&window, simple).await;
             // Сторож главного потока — с первого построенного окна (или с

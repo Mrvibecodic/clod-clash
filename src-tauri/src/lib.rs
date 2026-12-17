@@ -473,7 +473,7 @@ pub fn run() {
             logging!(info, Type::System, "Application exited");
         }),
         tauri::RunEvent::ExitRequested { api, code, .. } => {
-            if module::lightweight::is_in_lightweight_mode() && !handle::Handle::global().is_exiting() {
+            if module::lightweight::is_the_window_away() && !handle::Handle::global().is_exiting() {
                 api.prevent_exit();
             } else if code.is_none() {
                 api.prevent_exit();

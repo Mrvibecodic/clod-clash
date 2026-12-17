@@ -68,6 +68,13 @@ pub fn is_in_lightweight_mode() -> bool {
     get_state() == LightweightState::In
 }
 
+/// Окна нет намеренно: убрано в лёгкий режим или сейчас строится заново.
+/// Последнее закрытое окно в это время — не просьба завершить приложение.
+#[inline]
+pub fn is_the_window_away() -> bool {
+    get_state() != LightweightState::Normal
+}
+
 async fn refresh_lightweight_tray_state() {
     if let Err(err) = Tray::global().update_menu().await {
         logging!(
@@ -152,6 +159,21 @@ pub async fn exit_lightweight_mode() -> bool {
     cancel_light_weight_timer();
     record_state_and_log(LightweightState::Normal);
     refresh_lightweight_tray_state().await;
+    true
+}
+
+/// Убрать окно, в каком бы состоянии режим ни застали: окно бывает и в самом
+/// лёгком режиме, если его строили, когда режим включали. `false` — окно как раз
+/// открывают, и оно не тронуто.
+#[cfg(target_os = "windows")]
+pub async fn put_the_window_away() -> bool {
+    if entry_lightweight_mode().await {
+        return true;
+    }
+    if !is_in_lightweight_mode() {
+        return false;
+    }
+    WindowManager::destroy_main_window();
     true
 }
 
