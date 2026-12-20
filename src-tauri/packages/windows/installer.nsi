@@ -483,7 +483,8 @@ Var PowerShellExe
 ; Снятие процесса (CheckIfAppIsRunning) остаётся на случай, если оно не ответило
 ; или не закрылось. Сервер приложения уже закрыт, а процесс жив — выход идёт,
 ; его дожидаемся.
-!macro AskTheAppToQuit
+!macro CloseTheRunningApp
+  Push $PassiveMode
   !if "${INSTALLMODE}" == "currentUser"
     nsis_tauri_utils::FindProcessCurrentUser "${MAINBINARYNAME}.exe"
   !else
@@ -504,6 +505,9 @@ Var PowerShellExe
       Pop $R2
       MessageBox MB_OKCANCEL "$R1" IDOK +2
       Abort "$R2"
+      ; Согласие на закрытие уже дано: в пассивном режиме CheckIfAppIsRunning
+      ; не спрашивает второй раз.
+      StrCpy $PassiveMode 1
     ${EndIf}
     !insertmacro FindPowerShell
     !insertmacro ExportInstallDir
@@ -511,6 +515,8 @@ Var PowerShellExe
     nsExec::ExecToLog /TIMEOUT=40000 `"$PowerShellExe" -NoProfile -NonInteractive -Command "$$app = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort ${SINGLETON_PORT} -State Listen -EA 0 | Select -First 1; if ($$app) { try { $$r = [Net.HttpWebRequest]::Create('http://127.0.0.1:${SINGLETON_PORT}/commands/quit'); $$r.Proxy = $$null; $$r.Timeout = 5000; $$r.Headers.Add('x-instance-token', (Get-Content -LiteralPath (Join-Path $$env:LOCALAPPDATA '${BUNDLEID}\instance-token') -Raw -EA Stop).Trim()); $$r.GetResponse().Close() } catch { exit 0 }; Wait-Process -Id $$app.OwningProcess -Timeout 20 -EA 0; exit 0 }; $$exe = Join-Path $$env:CLOD_CLASH_INSTDIR '${MAINBINARYNAME}.exe'; $$ours = @(Get-CimInstance Win32_Process -EA Stop | ? { $$_.ExecutablePath -eq $$exe }); if ($$ours) { Wait-Process -Id $$ours.ProcessId -Timeout 20 -EA 0 }"`
     Pop $R0
   ${EndIf}
+  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  Pop $PassiveMode
 !macroend
 
 ; ExecutablePath процессов всегда длинный: путь установки с короткими
@@ -889,8 +895,7 @@ Section Install
   nsExec::Exec 'netsh advfirewall firewall add rule name="Clod Clash core (verge-mihomo-alpha.exe)" dir=in action=allow program="$INSTDIR\verge-mihomo-alpha.exe" enable=yes'
   Pop $0
 
-  !insertmacro AskTheAppToQuit
-  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !insertmacro CloseTheRunningApp
   !insertmacro CheckAllVergeProcesses
 
   CreateDirectory "C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup"
@@ -1032,8 +1037,7 @@ Section Uninstall
     !insertmacro NSIS_HOOK_PREUNINSTALL
   !endif
 
-  !insertmacro AskTheAppToQuit
-  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !insertmacro CloseTheRunningApp
   !insertmacro CheckAllVergeProcesses
   !insertmacro RemoveVergeService
 

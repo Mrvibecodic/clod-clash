@@ -568,12 +568,7 @@ mod tests {
         for expected in [port.as_str(), token.as_str(), header.as_str(), "/commands/quit'"] {
             assert!(installer.contains(expected), "{expected}");
         }
-        assert_eq!(
-            installer
-                .matches("!insertmacro AskTheAppToQuit\n  !insertmacro CheckIfAppIsRunning")
-                .count(),
-            2
-        );
+        assert_eq!(installer.matches("  !insertmacro CloseTheRunningApp\n").count(), 2);
         // NSIS молча обрезает строку длиннее 1024 знаков, и PowerShell не разобрал бы команду.
         let command = installer
             .lines()
@@ -603,6 +598,35 @@ mod tests {
                 && bundle_id.contains(&format!("\"identifier\": \"{}\"", crate::utils::dirs::APP_ID)),
             "{bundle_id}"
         );
+    }
+
+    /// Человек отвечает на вопрос о закрытии один раз: если приложение не вышло
+    /// само, оно снимается без второго такого же вопроса.
+    #[test]
+    fn the_installer_asks_about_closing_the_app_once() {
+        let installer = include_str!("../../packages/windows/installer.nsi").replace("\r\n", "\n");
+        let close = installer
+            .split("!macro CloseTheRunningApp\n")
+            .nth(1)
+            .and_then(|rest| rest.split("!macroend").next())
+            .unwrap_or_default();
+        let at = |needle: &str| close.find(needle).unwrap_or(usize::MAX);
+        let saved = at("  Push $PassiveMode\n");
+        let asked = at("MessageBox MB_OKCANCEL \"$R1\" IDOK +2\n      Abort \"$R2\"\n");
+        let agreed = at("      StrCpy $PassiveMode 1\n    ${EndIf}");
+        let quit = at("/commands/quit'");
+        let killed = at("  !insertmacro CheckIfAppIsRunning \"${MAINBINARYNAME}.exe\" \"${PRODUCTNAME}\"\n");
+        let restored = at("  Pop $PassiveMode\n");
+        assert!(
+            saved < asked
+                && asked < agreed
+                && agreed < quit
+                && quit < killed
+                && killed < restored
+                && restored != usize::MAX,
+            "{close}"
+        );
+        assert_eq!(installer.matches("!insertmacro CheckIfAppIsRunning").count(), 1);
     }
 
     #[test]
