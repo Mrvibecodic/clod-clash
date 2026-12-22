@@ -65,7 +65,10 @@ describe('окна с несохранённым', () => {
       /const tunToSave = tunSavePatch\(\s*initial,\s*withDraft,/,
     )
     assert.match(tun, /tunUnsavedCount\(\s*pinned,\s*tunToSave,/)
-    assert.match(tun, /patchClash\(\{ tun: tunToSave \}\)/)
+    assert.match(
+      tun,
+      /if \(steps\.core\) \{\s*await patchClash\(\{ tun: tunToSave \}\)/,
+    )
   })
 
   it('признак несохранённого у наглядного вида — от диска, у текста — от чистого текста', () => {

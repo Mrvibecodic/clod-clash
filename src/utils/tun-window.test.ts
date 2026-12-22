@@ -11,6 +11,7 @@ import {
   tunOverrides,
   tunPatch,
   tunSavePatch,
+  tunSaveSteps,
   tunUnsavedCount,
 } from './tun-window.ts'
 
@@ -176,6 +177,31 @@ describe('окно TUN', () => {
         tunOverrides({ ...defaults, dnsHijack: ' , ' }),
       ),
       0,
+    )
+  })
+
+  it('смена одного стека, strict-route или перехвата DNS тоже доходит до ядра', () => {
+    const saved = { stack: 'auto', strictRoute: 'auto', dnsHijack: 'auto' }
+    const initial = tunFieldsFrom(TEMPLATE, RUNTIME, 'windows')
+    const untouched = tunSavePatch(initial, initial, null, 'windows')
+    assert.deepEqual(untouched, {})
+    for (const changed of [
+      { ...saved, stack: 'system' },
+      { ...saved, strictRoute: 'on' },
+      { ...saved, dnsHijack: 'any:53' },
+    ]) {
+      assert.deepEqual(
+        tunSaveSteps(untouched, tunOverrides(saved), tunOverrides(changed)),
+        { settings: true, core: true },
+      )
+    }
+    assert.deepEqual(
+      tunSaveSteps(untouched, tunOverrides(saved), tunOverrides(saved)),
+      { settings: false, core: false },
+    )
+    assert.deepEqual(
+      tunSaveSteps({ mtu: 1400 }, tunOverrides(saved), tunOverrides(saved)),
+      { settings: false, core: true },
     )
   })
 })

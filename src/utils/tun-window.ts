@@ -123,6 +123,16 @@ export const tunOverrides = (fields: TunOverrideFields) => ({
 const sameValue = (left: unknown, right: unknown) =>
   JSON.stringify(left ?? null) === JSON.stringify(right ?? null)
 
+/** Сами по себе настройки приложения конфиг не пересобирают — ядру нужен и второй шаг. */
+export const tunSaveSteps = (
+  patch: Record<string, unknown>,
+  savedOverrides: Record<string, unknown>,
+  overrides: Record<string, unknown>,
+) => {
+  const settings = !sameValue(savedOverrides, overrides)
+  return { settings, core: settings || Object.keys(patch).length > 0 }
+}
+
 /** Сколько записей поменяет «Сохранить» — счёт от сохранённого на диске, а не
  * от формы: форма не отличает снятое закрепление от закреплённого умолчания. */
 export function tunUnsavedCount(

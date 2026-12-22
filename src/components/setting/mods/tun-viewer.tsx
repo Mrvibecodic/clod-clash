@@ -37,6 +37,7 @@ import {
   tunFieldsFrom,
   tunOverrides,
   tunSavePatch,
+  tunSaveSteps,
   tunUnsavedCount,
 } from '@/utils/tun-window'
 
@@ -167,11 +168,12 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
         return
       }
 
-      if (JSON.stringify(overrides) !== JSON.stringify(savedOverrides)) {
+      const steps = tunSaveSteps(tunToSave, savedOverrides, overrides)
+      if (steps.settings) {
         await patchVerge(overrides)
         mutateVerge({ ...verge, ...overrides })
       }
-      if (Object.keys(tunToSave).length > 0) {
+      if (steps.core) {
         await patchClash({ tun: tunToSave })
       }
       setOpen(false)
