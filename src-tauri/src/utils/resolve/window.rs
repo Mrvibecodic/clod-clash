@@ -5,7 +5,7 @@ use std::time::Duration;
 use dark_light::{Mode as SystemTheme, detect as detect_system_theme};
 use tauri::utils::config::Color;
 use tauri::webview::PageLoadEvent;
-use tauri::{Theme, WebviewWindow};
+use tauri::{LogicalSize, PhysicalPosition, PhysicalSize, Theme, WebviewWindow};
 
 use crate::{
     config::Config,
@@ -63,30 +63,18 @@ const fn restored_window_size_is_too_small(width: u32, height: u32) -> bool {
 const MIN_VISIBLE_WIDTH: i32 = 100;
 const MIN_VISIBLE_HEIGHT: i32 = 50;
 
-fn restore_position_if_offscreen(window: &WebviewWindow) {
-    let (Ok(pos), Ok(size), Ok(monitors)) = (
-        window.outer_position(),
-        window.outer_size(),
-        window.available_monitors(),
-    ) else {
-        return;
+fn is_reachable(window: &WebviewWindow, pos: PhysicalPosition<i32>) -> bool {
+    let (Ok(size), Ok(monitors)) = (window.outer_size(), window.available_monitors()) else {
+        return true;
     };
-    if monitors.is_empty() {
-        return;
-    }
-
-    let reachable = monitors.iter().any(|monitor| {
-        let m_pos = monitor.position();
-        let m_size = monitor.size();
-        let overlap_x = (pos.x + size.width as i32).min(m_pos.x + m_size.width as i32) - pos.x.max(m_pos.x);
-        let overlap_y = (pos.y + size.height as i32).min(m_pos.y + m_size.height as i32) - pos.y.max(m_pos.y);
-        overlap_x >= MIN_VISIBLE_WIDTH && overlap_y >= MIN_VISIBLE_HEIGHT
-    });
-
-    if !reachable {
-        logging!(warn, Type::Window, "restored window position is off-screen, centering");
-        logging_error!(Type::Window, window.center());
-    }
+    monitors.is_empty()
+        || monitors.iter().any(|monitor| {
+            let m_pos = monitor.position();
+            let m_size = monitor.size();
+            let overlap_x = (pos.x + size.width as i32).min(m_pos.x + m_size.width as i32) - pos.x.max(m_pos.x);
+            let overlap_y = (pos.y + size.height as i32).min(m_pos.y + m_size.height as i32) - pos.y.max(m_pos.y);
+            overlap_x >= MIN_VISIBLE_WIDTH && overlap_y >= MIN_VISIBLE_HEIGHT
+        })
 }
 
 const SIMPLE_MODE_SIZE: (f64, f64) = (560.0, 720.0);
@@ -141,13 +129,17 @@ fn height_kept_while_fitting(verge: &crate::config::IVerge, simple: bool) -> u32
     stored_mode_size(verge, simple).map_or_else(|| default_mode_size(simple).1 as u32, |(_, height)| height)
 }
 
-pub async fn save_window_size_for_mode(window: &WebviewWindow, simple: bool) {
+pub async fn save_window_size_for_mode(window: &WebviewWindow, simple: bool, on_home: bool) {
+    // Подгона вне Главной нет: окно уже на том месте, куда его поставил человек.
+    if !on_home {
+        *PLACE_AFTER_FIT.lock() = None;
+    }
     if window.is_maximized().unwrap_or(false) || window.is_fullscreen().unwrap_or(false) {
         return;
     }
     let Ok(size) = window.inner_size() else { return };
     let scale = window.scale_factor().unwrap_or(1.0);
-    let logical: tauri::LogicalSize<f64> = size.to_logical(scale);
+    let logical: LogicalSize<f64> = size.to_logical(scale);
     if restored_window_size_is_too_small(logical.width as u32, logical.height as u32) {
         return;
     }
@@ -172,7 +164,7 @@ pub async fn save_window_size_for_mode(window: &WebviewWindow, simple: bool) {
     logging_error!(Type::Window, crate::feat::patch_verge(&patch, false).await);
 }
 
-pub async fn apply_window_size_for_mode(window: &WebviewWindow, simple: bool) {
+pub async fn apply_window_size_for_mode(window: &WebviewWindow, simple: bool, on_home: bool) {
     if window.is_maximized().unwrap_or(false) || window.is_fullscreen().unwrap_or(false) {
         return;
     }
@@ -183,24 +175,31 @@ pub async fn apply_window_size_for_mode(window: &WebviewWindow, simple: bool) {
     let (width, height) = stored
         .map(|(w, h)| (f64::from(w), f64::from(h)))
         .unwrap_or_else(|| default_mode_size(simple));
+    let size = LogicalSize::new(width.max(MINIMAL_WIDTH), height.max(MINIMAL_HEIGHT));
     forget_the_last_fit();
-    logging_error!(
-        Type::Window,
-        window.set_size(tauri::LogicalSize::new(
-            width.max(MINIMAL_WIDTH),
-            height.max(MINIMAL_HEIGHT),
-        ))
-    );
-    if let Some((x, y)) = stored_pos {
-        logging_error!(Type::Window, window.set_position(tauri::PhysicalPosition::new(x, y)));
-        restore_position_if_offscreen(window);
-    } else {
+    logging_error!(Type::Window, window.set_size(size));
+    let place = stored_pos
+        .map(|(x, y)| PhysicalPosition::new(x, y))
+        .filter(|place| is_reachable(window, *place));
+    if place.is_none() {
         logging_error!(Type::Window, window.center());
     }
-    keep_window_on_screen(window);
+    keep_window_on_screen(window, place, size);
+    if on_home && window_fit_content_enabled().await {
+        *PLACE_AFTER_FIT.lock() = place;
+    }
 }
 
-fn keep_window_on_screen(window: &WebviewWindow) {
+fn place_on_screen(place: i32, start: i32, room: u32, length: u32) -> i32 {
+    let last = start + room as i32 - length as i32;
+    place.clamp(start, last.max(start))
+}
+
+/// Место и размер — от того, кто их поставил: система отдаёт новые не сразу (Linux).
+fn keep_window_on_screen(window: &WebviewWindow, place: Option<PhysicalPosition<i32>>, inner: LogicalSize<f64>) {
+    if let Some(place) = place {
+        logging_error!(Type::Window, window.set_position(place));
+    }
     let monitor = match window.current_monitor() {
         Ok(Some(monitor)) => monitor,
         _ => match window.primary_monitor() {
@@ -209,28 +208,25 @@ fn keep_window_on_screen(window: &WebviewWindow) {
         },
     };
     let area = monitor.work_area();
-    let (Ok(pos), Ok(size)) = (window.outer_position(), window.outer_size()) else {
+    let (Ok(current), Ok(outer), Ok(old_inner)) = (window.outer_position(), window.outer_size(), window.inner_size())
+    else {
         return;
     };
+    let pos = place.unwrap_or(current);
+    let inner: PhysicalSize<u32> = inner.to_physical(window.scale_factor().unwrap_or(1.0));
+    let width = inner.width + outer.width.saturating_sub(old_inner.width);
+    let height = inner.height + outer.height.saturating_sub(old_inner.height);
 
-    let fit_width = size.width.min(area.size.width);
-    let fit_height = size.height.min(area.size.height);
-    if fit_width != size.width || fit_height != size.height {
-        logging_error!(
-            Type::Window,
-            window.set_size(tauri::PhysicalSize::new(fit_width, fit_height))
-        );
+    let fit_width = width.min(area.size.width);
+    let fit_height = height.min(area.size.height);
+    if fit_width != width || fit_height != height {
+        logging_error!(Type::Window, window.set_size(PhysicalSize::new(fit_width, fit_height)));
     }
 
-    let max_x = area.position.x + area.size.width as i32 - fit_width as i32;
-    let max_y = area.position.y + area.size.height as i32 - fit_height as i32;
-    let new_x = pos.x.clamp(area.position.x, max_x.max(area.position.x));
-    let new_y = pos.y.clamp(area.position.y, max_y.max(area.position.y));
+    let new_x = place_on_screen(pos.x, area.position.x, area.size.width, fit_width);
+    let new_y = place_on_screen(pos.y, area.position.y, area.size.height, fit_height);
     if new_x != pos.x || new_y != pos.y {
-        logging_error!(
-            Type::Window,
-            window.set_position(tauri::PhysicalPosition::new(new_x, new_y))
-        );
+        logging_error!(Type::Window, window.set_position(PhysicalPosition::new(new_x, new_y)));
     }
 }
 
@@ -264,10 +260,15 @@ const fn clamp_fit_height(content: f64, ceiling: f64) -> f64 {
 /// Последняя высота, которую подгон поставил окну.
 static LAST_FIT: parking_lot::Mutex<Option<f64>> = parking_lot::Mutex::new(None);
 
+/// Место запомнено при высоте содержимого, а новое окно выше и до подгона
+/// прижато к экрану; подгон возвращает его сюда.
+static PLACE_AFTER_FIT: parking_lot::Mutex<Option<PhysicalPosition<i32>>> = parking_lot::Mutex::new(None);
+
 /// Своя смена размера окна приложением (новое окно, размер режима) — не
 /// система: после неё подгон снова сажает окно на содержимое.
 fn forget_the_last_fit() {
     *LAST_FIT.lock() = None;
+    *PLACE_AFTER_FIT.lock() = None;
 }
 
 /// Содержимое то же, а высота окна уже не та, что поставил подгон: её
@@ -288,6 +289,7 @@ pub async fn fit_window_to_content(window: &WebviewWindow, content_height: f64) 
     if window.is_minimized().unwrap_or(false) || !window.is_visible().unwrap_or(true) {
         return Some(ceiling);
     }
+    let place = PLACE_AFTER_FIT.lock().take();
     if super::manual_resize::the_person_took_the_height() || !window_fit_content_enabled().await {
         return Some(ceiling);
     }
@@ -302,25 +304,36 @@ pub async fn fit_window_to_content(window: &WebviewWindow, content_height: f64) 
         return Some(ceiling);
     }
     let scale = window.scale_factor().unwrap_or(1.0);
-    let current: tauri::LogicalSize<f64> = inner.to_logical(scale);
+    let current: LogicalSize<f64> = inner.to_logical(scale);
     if (current.height - target).abs() < 1.0 {
+        if place.is_some() {
+            keep_window_on_screen(window, place, current);
+        }
         return Some(ceiling);
     }
     if the_system_set_the_height(*LAST_FIT.lock(), target, current.height) {
         return Some(ceiling);
     }
     *LAST_FIT.lock() = Some(target);
-    logging_error!(
-        Type::Window,
-        window.set_size(tauri::LogicalSize::new(current.width, target))
-    );
-    keep_window_on_screen(window);
+    let size = LogicalSize::new(current.width, target);
+    logging_error!(Type::Window, window.set_size(size));
+    keep_window_on_screen(window, place, size);
+    // Содержимое ещё догружается: место держим, пока высота не устоится.
+    *PLACE_AFTER_FIT.lock() = place;
     Some(ceiling)
 }
 
 #[cfg(test)]
 mod fit_tests {
-    use super::{MINIMAL_HEIGHT, clamp_fit_height, the_system_set_the_height};
+    use super::{MINIMAL_HEIGHT, clamp_fit_height, place_on_screen, the_system_set_the_height};
+
+    #[test]
+    fn a_window_stays_in_its_place_if_it_fits_the_screen() {
+        assert_eq!(place_on_screen(200, 0, 900, 632), 200);
+        assert_eq!(place_on_screen(200, 0, 900, 720), 180);
+        assert_eq!(place_on_screen(-30, 0, 900, 720), 0);
+        assert_eq!(place_on_screen(50, 40, 500, 720), 40, "выше экрана — от верхнего края");
+    }
 
     /// Высоту, которую поставила система, подгон не перебивает, пока не
     /// сменилось содержимое; первую подгонку и новое содержимое — ставит.
@@ -459,7 +472,7 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
             #[cfg(target_os = "windows")]
             super::page_repair::listen_to_the_engine(&window);
             logging_error!(Type::Window, window.set_background_color(Some(background_color)));
-            apply_window_size_for_mode(&window, simple).await;
+            apply_window_size_for_mode(&window, simple, true).await;
             // Сторож главного потока — с первого построенного окна (или с
             // конца запуска, если окно не открывали): раньше поток занят
             // запуском, и долгий старт сошёл бы за зависание.

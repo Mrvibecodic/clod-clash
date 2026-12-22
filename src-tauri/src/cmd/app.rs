@@ -133,17 +133,17 @@ pub async fn copy_icon_file(path: String, name: String) -> CmdResult<String> {
 }
 
 #[tauri::command]
-pub async fn save_window_size_for_mode(simple: bool) -> CmdResult<()> {
+pub async fn save_window_size_for_mode(simple: bool, on_home: bool) -> CmdResult<()> {
     if let Some(window) = crate::utils::window_manager::WindowManager::get_main_window() {
-        crate::utils::resolve::window::save_window_size_for_mode(&window, simple).await;
+        crate::utils::resolve::window::save_window_size_for_mode(&window, simple, on_home).await;
     }
     Ok(())
 }
 
 #[tauri::command]
-pub async fn apply_window_size_for_mode(simple: bool) -> CmdResult<()> {
+pub async fn apply_window_size_for_mode(simple: bool, on_home: bool) -> CmdResult<()> {
     if let Some(window) = crate::utils::window_manager::WindowManager::get_main_window() {
-        crate::utils::resolve::window::apply_window_size_for_mode(&window, simple).await;
+        crate::utils::resolve::window::apply_window_size_for_mode(&window, simple, on_home).await;
     }
     Ok(())
 }

@@ -6,6 +6,8 @@ import { applyWindowSizeForMode, saveWindowSizeForMode } from '@/services/cmds'
 
 const SAVE_DEBOUNCE_MS = 800
 
+const isHome = () => window.location.pathname === '/'
+
 // Размер и место окна запоминаются для каждого режима. Выключать подгон
 // окна под содержимое здесь больше не нужно: это делает признак ручного
 // изменения высоты от системы (manual_resize.rs), а на Linux — ручки рамки.
@@ -24,7 +26,7 @@ export const useModeWindowSize = () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
       saveTimerRef.current = setTimeout(() => {
         saveTimerRef.current = undefined
-        saveWindowSizeForMode(simpleModeRef.current).catch(() => {})
+        saveWindowSizeForMode(simpleModeRef.current, isHome()).catch(() => {})
       }, SAVE_DEBOUNCE_MS)
     }
 
@@ -51,8 +53,8 @@ export const useModeWindowSize = () => {
         clearTimeout(saveTimerRef.current)
         saveTimerRef.current = undefined
       }
-      await saveWindowSizeForMode(previous).catch(() => {})
-      await applyWindowSizeForMode(simpleMode).catch(() => {})
+      await saveWindowSizeForMode(previous, isHome()).catch(() => {})
+      await applyWindowSizeForMode(simpleMode, isHome()).catch(() => {})
     }
 
     void run()
