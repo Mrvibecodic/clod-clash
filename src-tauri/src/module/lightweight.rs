@@ -129,10 +129,13 @@ pub async fn entry_lightweight_mode() -> bool {
 }
 
 /// Открыть окно: выйти из лёгкого режима, а если в нём не были — показать.
+/// Меню трея — после окна: его сборка ждёт ответа ядра.
 pub async fn wake_or_show() {
-    if !exit_lightweight_mode().await {
-        WindowManager::show_main_window().await;
+    if is_in_lightweight_mode() && exit_lightweight_mode().await {
+        return;
     }
+    WindowManager::show_main_window().await;
+    refresh_lightweight_tray_state().await;
 }
 
 pub async fn exit_lightweight_mode() -> bool {
