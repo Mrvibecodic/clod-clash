@@ -50,6 +50,9 @@ const set = (next: boolean, nextMinimized = minimized) => {
  */
 const WATCHDOG_MS = 60_000
 
+/** Подписывается и каждая строка со временем — переспрашивать на каждую незачем. */
+const ANSWER_IS_FRESH_MS = 5_000
+
 const start = () => {
   // Вне Tauri (`pnpm web:dev`) окна нет; тогда слушателей не заводим вовсе и
   // видимость остаётся «да». Бросить отсюда нельзя: подписчик уже в списке, и
@@ -62,6 +65,7 @@ const start = () => {
   }
 
   let stopped = false
+  let checkedAt = Number.NEGATIVE_INFINITY
   let timer: ReturnType<typeof setTimeout> | null = null
   let late: ReturnType<typeof setTimeout> | null = null
   let watchdog: ReturnType<typeof setInterval> | null = null
@@ -71,6 +75,7 @@ const start = () => {
       appWindow.isVisible().catch(() => true),
       appWindow.isMinimized().catch(() => false),
     ])
+    checkedAt = performance.now()
     if (!stopped) set(isDocumentVisible() && windowVisible, windowMinimized)
   }
 
@@ -103,7 +108,10 @@ const start = () => {
 
   watchdog = setInterval(() => void check(), WATCHDOG_MS)
 
-  recheck = checkSoon
+  recheck = () => {
+    const fresh = performance.now() - checkedAt < ANSWER_IS_FRESH_MS
+    if (!visible || minimized || !fresh) checkSoon()
+  }
 
   // clod:window-return — момент показа бэкенд знает точно и говорит о нём сам
   // («verge://window-shown» из `WindowManager`). Отвечаем без переспроса:
@@ -148,7 +156,7 @@ const start = () => {
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
-  // Каждый новый подписчик — повод переспросить: экран, который только что
+  // Новый подписчик — повод переспросить: экран, который только что
   // смонтировался, видит окно живым, чем бы ни закончился прошлый ответ.
   recheck?.()
   if (listeners.size === 1) stop = start()

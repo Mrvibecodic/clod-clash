@@ -27,11 +27,15 @@ const metadataValue = (value?: string) => value || ''
 const initConnData: ConnectionMonitorData = {
   activeConnections: [],
   closedConnections: [],
+  uploadTotal: 0,
+  downloadTotal: 0,
 }
 
 interface ConnectionMonitorData {
   activeConnections: IConnectionsItem[]
   closedConnections: IConnectionsItem[]
+  uploadTotal: number
+  downloadTotal: number
 }
 
 let connectionData: ConnectionMonitorData = initConnData
@@ -162,6 +166,10 @@ const mergeConnectionSnapshot = (
   elapsedMs: number | null,
 ): ConnectionMonitorData => {
   const nextConnections = payload.connections ?? []
+  const totals = {
+    uploadTotal: payload.uploadTotal ?? 0,
+    downloadTotal: payload.downloadTotal ?? 0,
+  }
   const previousActive = previous.activeConnections ?? []
   const previousClosed = previous.closedConnections ?? []
   const previousActiveById = new Map<string, IConnectionsItem>()
@@ -185,6 +193,7 @@ const mergeConnectionSnapshot = (
     return {
       activeConnections,
       closedConnections: previousClosed,
+      ...totals,
     }
   }
 
@@ -218,6 +227,7 @@ const mergeConnectionSnapshot = (
   return {
     activeConnections,
     closedConnections,
+    ...totals,
   }
 }
 
@@ -286,7 +296,13 @@ const dropPendingMessage = () => {
  */
 function markConnectionsDead() {
   dropPendingMessage()
-  if (connectionData.activeConnections.length === 0) return
+  if (
+    connectionData.activeConnections.length === 0 &&
+    connectionData.uploadTotal === 0 &&
+    connectionData.downloadTotal === 0
+  ) {
+    return
+  }
   connectionData = mergeConnectionSnapshot(
     { uploadTotal: 0, downloadTotal: 0, connections: [] },
     connectionData,

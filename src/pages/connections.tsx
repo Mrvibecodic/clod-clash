@@ -56,7 +56,6 @@ import { CoreStatus } from '@/components/home/core-status'
 import { useConnectionData } from '@/hooks/use-connection-data'
 import { useConnectionSetting } from '@/hooks/use-connection-setting'
 import { useSystemState } from '@/hooks/use-system-state'
-import { useTrafficData } from '@/hooks/use-traffic-data'
 import { useVisibility } from '@/hooks/use-visibility'
 import { NARROW_QUERY } from '@/pages/_theme'
 import { showNotice } from '@/services/notice-service'
@@ -224,9 +223,6 @@ const ConnectionsPage = () => {
     response: { data: connections },
     clearClosedConnections,
   } = useConnectionData({ enabled: pageVisible })
-  const {
-    response: { data: traffic },
-  } = useTrafficData({ enabled: pageVisible })
 
   const [setting, setSetting] = useConnectionSetting()
   const { isCoreDown } = useSystemState()
@@ -390,13 +386,13 @@ const ConnectionsPage = () => {
               <Box component="span" sx={{ color: 'text.secondary', mr: 0.75 }}>
                 {t('shared.labels.downloaded')}
               </Box>
-              <b>{parseTraffic(traffic?.downTotal || 0)}</b>
+              <b>{parseTraffic(connections.downloadTotal)}</b>
             </span>
             <span>
               <Box component="span" sx={{ color: 'text.secondary', mr: 0.75 }}>
                 {t('shared.labels.uploaded')}
               </Box>
-              <b>{parseTraffic(traffic?.upTotal || 0)}</b>
+              <b>{parseTraffic(connections.uploadTotal)}</b>
             </span>
           </Box>
           <IconButton
