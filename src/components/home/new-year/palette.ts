@@ -63,3 +63,5 @@ export const useNewYearPalette = () => use(NewYearContext)
 
 export const SPARK =
   'M0 -5 C 0.6 -1.2 1.2 -0.6 5 0 C 1.2 0.6 0.6 1.2 0 5 C -0.6 1.2 -1.2 0.6 -5 0 C -1.2 -0.6 -0.6 -1.2 0 -5 Z'
+
+export const tenths = (seconds: number) => Math.round(seconds * 10) / 10

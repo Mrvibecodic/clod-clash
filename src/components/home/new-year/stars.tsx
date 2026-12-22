@@ -1,4 +1,4 @@
-import { type NewYearPalette, SPARK } from './palette'
+import { type NewYearPalette, SPARK, tenths } from './palette'
 
 export interface Star {
   x: number
@@ -46,7 +46,7 @@ export const Stars = ({
         style={
           spark.twinkle === undefined
             ? undefined
-            : { animationDelay: `${(-spark.twinkle * 2.1) / 1.96}s` }
+            : { animationDelay: `${-tenths((spark.twinkle * 2.1) / 1.96)}s` }
         }
       />
     ))}

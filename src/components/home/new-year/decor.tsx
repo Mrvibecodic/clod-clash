@@ -4,7 +4,7 @@ import { useId, useRef } from 'react'
 
 import hatUrl from '@/assets/image/new-year-hat.svg'
 
-import { useNewYearPalette } from './palette'
+import { tenths, useNewYearPalette } from './palette'
 import { type Spark, type Star, Stars } from './stars'
 
 const STEP = 33
@@ -58,7 +58,7 @@ export const Garland = () => {
               <g
                 key={k}
                 className="clod-ny-bulb"
-                style={{ animationDelay: `${(-k * 1.6) / 2.24}s` }}
+                style={{ animationDelay: `${-tenths((k * 1.6) / 2.24)}s` }}
               >
                 <circle cx={cx} cy={cy} r={4.5} fill={color} opacity={0.3} />
                 <ellipse cx={cx} cy={cy} rx={2.5} ry={3.5} fill={color} />

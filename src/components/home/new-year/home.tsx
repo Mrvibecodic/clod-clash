@@ -39,12 +39,14 @@ export const NewYearHome = ({ children }: { children: ReactNode }) => {
               '0%, 100%': { opacity: 1 },
               '50%': { opacity: 0.45 },
             },
+            // Ступени по 0,1 с, как и задержки (`tenths`): плавный ход
+            // перерисовывал бы Главную на каждый кадр.
             '& .clod-ny-bulb': {
-              animation: 'clodNyBulb 2.8s ease-in-out infinite',
+              animation: 'clodNyBulb 2.8s steps(14) infinite',
               animationPlayState: play,
             },
             '& .clod-ny-spark': {
-              animation: 'clodNySpark 3.2s ease-in-out infinite',
+              animation: 'clodNySpark 3.2s steps(16) infinite',
               animationPlayState: play,
             },
             '@media (prefers-reduced-motion: reduce)': {
