@@ -1,5 +1,5 @@
 import { Box } from '@mui/material'
-import { useLockFn, useRequest } from 'ahooks'
+import { useLockFn } from 'ahooks'
 import { type Ref, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -60,6 +60,7 @@ export function HeaderConfiguration({
   const { t } = useTranslation()
   const { runtime, patchClash } = useClash()
   const [open, setOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const lastKeyRef = useRef(0) // Для генерации уникального key
 
@@ -114,28 +115,6 @@ export function HeaderConfiguration({
     handleCorsConfigChange('allowOrigins', newOrigins)
   }
 
-  // Запрос на сохранение конфига
-  const { loading, run: saveConfig } = useRequest(
-    async () => {
-      await patchClash({
-        'external-controller-cors': {
-          'allow-private-network': current.allowPrivateNetwork,
-          'allow-origins': originsToSave(current.allowOrigins),
-        },
-      })
-    },
-    {
-      manual: true,
-      onSuccess: () => {
-        setOpen(false)
-        showNotice.success('shared.feedback.notifications.common.saveSuccess')
-      },
-      onError: (err) => {
-        showNotice.error('shared.feedback.notifications.common.saveFailed', err)
-      },
-    },
-  )
-
   useImperativeHandle(ref, () => ({
     open: () => {
       const cors = runtime?.['external-controller-cors']
@@ -157,7 +136,21 @@ export function HeaderConfiguration({
   }))
 
   const handleSave = useLockFn(async () => {
-    await saveConfig()
+    setSaving(true)
+    try {
+      await patchClash({
+        'external-controller-cors': {
+          'allow-private-network': current.allowPrivateNetwork,
+          'allow-origins': originsToSave(current.allowOrigins),
+        },
+      })
+      setOpen(false)
+      showNotice.success('shared.feedback.notifications.common.saveSuccess')
+    } catch (err) {
+      showNotice.error('shared.feedback.notifications.common.saveFailed', err)
+    } finally {
+      setSaving(false)
+    }
   })
 
   return (
@@ -178,7 +171,7 @@ export function HeaderConfiguration({
         setDraft('')
       }}
       contentSx={{ width: 452 }}
-      okBtn={loading ? t('shared.statuses.saving') : t('shared.actions.save')}
+      okBtn={saving ? t('shared.statuses.saving') : t('shared.actions.save')}
       cancelBtn={t('shared.actions.cancel')}
       onClose={() => setOpen(false)}
       onCancel={() => setOpen(false)}

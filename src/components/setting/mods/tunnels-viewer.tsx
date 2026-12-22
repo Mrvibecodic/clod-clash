@@ -8,6 +8,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import { useLockFn } from 'ahooks'
 import {
   type Ref,
   type ReactNode,
@@ -170,7 +171,7 @@ export function TunnelsViewer({ ref }: { ref?: Ref<TunnelsViewerRef> }) {
       values.targetPort,
   )
 
-  const handleSave = async () => {
+  const handleSave = useLockFn(async () => {
     let tunnels = draftTunnels
     if (formFilled) {
       const entry = await tunnelFromForm()
@@ -184,7 +185,7 @@ export function TunnelsViewer({ ref }: { ref?: Ref<TunnelsViewerRef> }) {
     } catch (err: any) {
       showNotice.error(err)
     }
-  }
+  })
 
   /** Туннель из формы; не прошёл проверку — `null`, причина уже показана. */
   const tunnelFromForm = async (): Promise<TunnelEntry | null> => {
@@ -248,7 +249,7 @@ export function TunnelsViewer({ ref }: { ref?: Ref<TunnelsViewerRef> }) {
     }
   }
 
-  const handleAdd = async () => {
+  const handleAdd = useLockFn(async () => {
     const entry = await tunnelFromForm()
     if (!entry) return
     setDraftTunnels((prev) => [...prev, entry])
@@ -261,7 +262,7 @@ export function TunnelsViewer({ ref }: { ref?: Ref<TunnelsViewerRef> }) {
       targetPort: '',
       network: 'tcp+udp',
     }))
-  }
+  })
 
   const handleDelete = (index: number) => {
     setDraftTunnels((prev) => prev.filter((_, i) => i !== index))

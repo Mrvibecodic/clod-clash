@@ -6,7 +6,7 @@ import {
   Stack,
   TextField,
 } from '@mui/material'
-import { useLockFn, useRequest } from 'ahooks'
+import { useLockFn } from 'ahooks'
 import { type Ref, useImperativeHandle, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -63,6 +63,7 @@ export function ClashPortViewer({ ref }: { ref?: Ref<ClashPortViewerRef> }) {
   const { ladder } = useClash()
   const { verge, patchVerge } = useVerge()
   const [open, setOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const portsFrom = (shownLadder: ICoreLadder | undefined): Ports => ({
     mixedFollowsSubscription: shownLadder?.mixed_port == null,
@@ -100,30 +101,6 @@ export function ClashPortViewer({ ref }: { ref?: Ref<ClashPortViewerRef> }) {
     tproxyEnabled,
   } = ports
   const changes = useChangeCount(initial, ports)
-
-  // Запрос на сохранение, предотвращает зависание GUI
-  const { loading, run: saveSettings } = useRequest(
-    async (params: {
-      clashConfig: ClashInfoPatch
-      vergeConfig: Partial<IVergeConfig>
-      appliedPorts: Partial<Ports>
-    }) => {
-      const { clashConfig, vergeConfig, appliedPorts } = params
-      await patchInfo(clashConfig)
-      setInitial((prev) => ({ ...prev, ...appliedPorts }))
-      await patchVerge(vergeConfig)
-    },
-    {
-      manual: true,
-      onSuccess: () => {
-        setOpen(false)
-        showNotice.success('settings.modals.clashPort.messages.saved')
-      },
-      onError: (error) => {
-        showNotice.error('settings.modals.clashPort.messages.saveFailed', error)
-      },
-    },
-  )
 
   useImperativeHandle(ref, () => ({
     open: async () => {
@@ -289,8 +266,18 @@ export function ClashPortViewer({ ref }: { ref?: Ref<ClashPortViewerRef> }) {
       }
     }
 
-    // Отправляем запрос на сохранение
-    saveSettings({ clashConfig, vergeConfig, appliedPorts })
+    setSaving(true)
+    try {
+      await patchInfo(clashConfig)
+      setInitial((prev) => ({ ...prev, ...appliedPorts }))
+      await patchVerge(vergeConfig)
+      setOpen(false)
+      showNotice.success('settings.modals.clashPort.messages.saved')
+    } catch (error) {
+      showNotice.error('settings.modals.clashPort.messages.saveFailed', error)
+    } finally {
+      setSaving(false)
+    }
   })
 
   const portRow = ({
@@ -340,9 +327,9 @@ export function ClashPortViewer({ ref }: { ref?: Ref<ClashPortViewerRef> }) {
       changes={changes}
       onReset={() => setPorts(initial)}
       contentSx={{ width: 472 }}
-      loading={loading}
+      loading={saving}
       okBtn={
-        loading ? (
+        saving ? (
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <CircularProgress size={20} />
             {t('shared.statuses.saving')}
