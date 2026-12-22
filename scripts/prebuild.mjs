@@ -181,8 +181,8 @@ const CLOD_MAP = {
 const META_MAP = {
   'win32-x64': 'mihomo-windows-amd64-v2',
   'win32-arm64': 'mihomo-windows-arm64',
-  'darwin-x64': 'mihomo-darwin-amd64-v2-go122',
-  'darwin-arm64': 'mihomo-darwin-arm64-go122',
+  'darwin-x64': 'mihomo-darwin-amd64-v2',
+  'darwin-arm64': 'mihomo-darwin-arm64',
   'linux-x64': 'mihomo-linux-amd64-v2',
   'linux-arm64': 'mihomo-linux-arm64',
 }

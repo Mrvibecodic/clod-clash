@@ -144,8 +144,8 @@ impl CoreSlot {
             (Self::Stock, "windows", "x86_64") => "mihomo-windows-amd64-v2",
             (Self::Stock, "windows", "x86") => "mihomo-windows-386",
             (Self::Stock, "windows", "aarch64") => "mihomo-windows-arm64",
-            (Self::Stock, "macos", "x86_64") => "mihomo-darwin-amd64-v2-go122",
-            (Self::Stock, "macos", "aarch64") => "mihomo-darwin-arm64-go122",
+            (Self::Stock, "macos", "x86_64") => "mihomo-darwin-amd64-v2",
+            (Self::Stock, "macos", "aarch64") => "mihomo-darwin-arm64",
             (Self::Stock, "linux", "x86_64") => "mihomo-linux-amd64-v2",
             (Self::Stock, "linux", "x86") => "mihomo-linux-386",
             (Self::Stock, "linux", "aarch64") => "mihomo-linux-arm64",
@@ -996,7 +996,7 @@ mod tests {
         assert!(CoreSlot::of("anything-else").release_api().contains("MetaCubeX/mihomo"));
         assert_eq!(
             CoreSlot::Stock.asset_base("macos", "aarch64"),
-            Some("mihomo-darwin-arm64-go122")
+            Some("mihomo-darwin-arm64")
         );
         assert_eq!(
             CoreSlot::Clod.asset_base("macos", "aarch64"),
@@ -1013,10 +1013,10 @@ mod tests {
     #[test]
     fn the_exact_build_variant_is_picked_among_its_neighbours() {
         let assets = vec![
-            asset("mihomo-darwin-arm64-v1.19.31.gz"),
             asset("mihomo-darwin-arm64-go120-v1.19.31.gz"),
             asset("mihomo-darwin-arm64-go122-v1.19.31.gz"),
             asset("mihomo-darwin-arm64-go122-v1.19.31.gz.sha256"),
+            asset("mihomo-darwin-arm64-v1.19.31.gz"),
         ];
         let (picked, version) = pick_asset(&assets, "mihomo-darwin-arm64-go122").expect("go122");
         assert_eq!(picked.name, "mihomo-darwin-arm64-go122-v1.19.31.gz");
