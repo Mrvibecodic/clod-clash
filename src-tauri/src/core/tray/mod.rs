@@ -791,7 +791,7 @@ pub(crate) fn group_decides_traffic(proxy_mode: &str, group_name: &str) -> bool 
 
 fn create_subcreate_proxy_menu_item(
     proxy_mode: &str,
-    proxy_group_order_map: Option<HashMap<String, usize>>,
+    proxy_group_order_map: &HashMap<String, usize>,
     proxy_nodes_data: Option<Proxies>,
 ) -> Vec<MenuNode> {
     let mut submenus: Vec<(String, usize, MenuNode)> = Vec::new();
@@ -848,16 +848,14 @@ fn create_subcreate_proxy_menu_item(
         }
     }
 
-    if let Some(order_map) = proxy_group_order_map.as_ref() {
-        submenus.sort_by(|(name_a, original_index_a, _), (name_b, original_index_b, _)| {
-            match (order_map.get(name_a), order_map.get(name_b)) {
-                (Some(index_a), Some(index_b)) => index_a.cmp(index_b),
-                (Some(_), None) => std::cmp::Ordering::Less,
-                (None, Some(_)) => std::cmp::Ordering::Greater,
-                (None, None) => original_index_a.cmp(original_index_b),
-            }
-        });
-    }
+    submenus.sort_by(|(name_a, original_index_a, _), (name_b, original_index_b, _)| {
+        match (proxy_group_order_map.get(name_a), proxy_group_order_map.get(name_b)) {
+            (Some(index_a), Some(index_b)) => index_a.cmp(index_b),
+            (Some(_), None) => std::cmp::Ordering::Less,
+            (None, Some(_)) => std::cmp::Ordering::Greater,
+            (None, None) => original_index_a.cmp(original_index_b),
+        }
+    });
 
     submenus.into_iter().map(|(_, _, submenu)| submenu).collect()
 }
@@ -892,51 +890,23 @@ async fn create_tray_menu_model(
         .unwrap_or("default");
     let include_proxy_groups = options.include_proxy_groups && tray_proxy_groups_display_mode != "disable";
 
-    let (proxy_nodes_data, runtime_proxy_groups_order) = if include_proxy_groups {
+    let (proxy_nodes_data, group_order) = if include_proxy_groups {
         let proxy_nodes_data =
             tokio::time::timeout(Duration::from_millis(1000), handle::Handle::mihomo().get_proxies())
                 .await
                 .map_or(None, |res| res.ok());
 
-        let runtime_proxy_groups_order = cmd::get_runtime_config()
-            .await
-            .map_err(|e| {
-                logging!(
-                    error,
-                    Type::Cmd,
-                    "Failed to fetch runtime proxy groups for tray menu: {e}"
-                );
-            })
-            .ok()
-            .flatten()
-            .map(|config| {
-                config
-                    .get("proxy-groups")
-                    .and_then(|groups| groups.as_sequence())
-                    .map(|groups| {
-                        groups
-                            .iter()
-                            .filter_map(|group| group.get("name"))
-                            .filter_map(|name| name.as_str())
-                            .map(|name| name.into())
-                            .collect::<Vec<String>>()
-                    })
-                    .unwrap_or_default()
-            });
-
-        (proxy_nodes_data, runtime_proxy_groups_order)
+        let order = cmd::runtime_proxy_group_order().await;
+        (proxy_nodes_data, order)
     } else {
-        (None, None)
+        (None, Vec::new())
     };
 
-    let proxy_group_order_map: Option<HashMap<smartstring::SmartString<smartstring::LazyCompact>, usize>> =
-        runtime_proxy_groups_order.as_ref().map(|group_names| {
-            group_names
-                .iter()
-                .enumerate()
-                .map(|(index, name)| (name.clone(), index))
-                .collect::<HashMap<String, usize>>()
-        });
+    let proxy_group_order_map: HashMap<String, usize> = group_order
+        .into_iter()
+        .enumerate()
+        .map(|(index, name)| (name, index))
+        .collect();
 
     let show_outbound_modes_inline = verge_settings.tray_inline_outbound_modes.unwrap_or(false);
 
@@ -1007,7 +977,7 @@ async fn create_tray_menu_model(
 
     if include_proxy_groups {
         let proxy_sub_menus =
-            create_subcreate_proxy_menu_item(current_proxy_mode, proxy_group_order_map, proxy_nodes_data);
+            create_subcreate_proxy_menu_item(current_proxy_mode, &proxy_group_order_map, proxy_nodes_data);
 
         match tray_proxy_groups_display_mode {
             "default" => menu_items.extend(create_proxy_menu_item(false, proxy_sub_menus, &texts.proxies)),

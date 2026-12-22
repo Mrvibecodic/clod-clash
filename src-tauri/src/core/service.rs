@@ -1320,7 +1320,9 @@ pub(super) async fn get_clash_log_snapshot_by_service() -> Result<String> {
 /// начинается с `[`, так что текст за неё не примется.
 fn text_of_snapshot(data: String) -> String {
     match hex::decode(&data) {
-        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Ok(bytes) => {
+            String::from_utf8(bytes).unwrap_or_else(|err| String::from_utf8_lossy(err.as_bytes()).into_owned())
+        }
         Err(_) => data,
     }
 }

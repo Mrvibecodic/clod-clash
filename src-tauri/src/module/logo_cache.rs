@@ -424,17 +424,15 @@ async fn group_icon_urls(uid: &str) -> Option<BTreeSet<std::string::String>> {
         drop(arc);
         (item, own_groups)
     };
-    let assembled = {
-        let runtime = Config::runtime().await.data_arc();
-        (runtime.profile_uid.as_deref() == Some(uid))
-            .then(|| runtime.config.clone())
-            .flatten()
-    };
+    let runtime = Config::runtime().await.data_arc();
+    let assembled = (runtime.profile_uid.as_deref() == Some(uid))
+        .then_some(runtime.config.as_ref())
+        .flatten();
     let own = match own_groups {
         Some(own_groups) => own_groups.read_file().await.ok(),
         None => None,
     };
-    wanted_icons(&item.read_file().await.ok()?, own.as_deref(), assembled.as_ref())
+    wanted_icons(&item.read_file().await.ok()?, own.as_deref(), assembled)
 }
 
 /// Значки групп файла подписки (с раскрытыми якорями) и её групп человека —
@@ -461,12 +459,19 @@ fn wanted_icons(
 /// Значки групп — как логотип: после обновления подписки скачанные
 /// перепроверяются, а тех, что подписке больше не нужны, на диске не остаётся.
 async fn sync_icons(uid: &str) -> bool {
-    let (Ok(dir), Some(wanted)) = (cache_dir(), group_icon_urls(uid).await) else {
+    let Ok(dir) = cache_dir() else {
+        return false;
+    };
+    let cached = cached_icons(&dir, uid).await;
+    if cached.is_empty() {
+        return false;
+    }
+    let Some(wanted) = group_icon_urls(uid).await else {
         return false;
     };
     let wanted: HashMap<_, _> = wanted.into_iter().map(|url| (icon_stem(uid, &url), url)).collect();
     let mut changed = false;
-    for stem in cached_icons(&dir, uid).await {
+    for stem in cached {
         changed |= match wanted.get(&stem) {
             Some(url) => download(&stem, MAX_IMAGE_BYTES, url).await.unwrap_or_else(|err| {
                 logging!(warn, Type::Config, "group icon for {uid} not refreshed: {err:#}");
