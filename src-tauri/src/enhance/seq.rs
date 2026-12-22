@@ -3,6 +3,7 @@ use serde_yaml_ng::{Mapping, Sequence, Value};
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct SeqMap {
     pub prepend: Sequence,
     pub append: Sequence,
@@ -392,6 +393,29 @@ proxy-groups: "invalid"
             let passed = use_seq(full.clone(), config.clone(), field);
             assert_eq!(keys(&empty), keys(&passed), "{field}");
             assert_eq!(empty, passed, "{field}");
+        }
+    }
+
+    #[test]
+    fn a_list_the_person_left_out_is_an_empty_one() {
+        for text in [
+            "prepend: [r]",
+            "prepend: [r]\nappend:\ndelete:",
+            "prepend: [r]\nappend: []\ndelete: []",
+        ] {
+            let read = serde_yaml_ng::from_str::<SeqMap>(text).ok();
+            assert!(
+                read.is_some_and(|lists| lists.prepend.len() == 1
+                    && lists.append.is_empty()
+                    && lists.delete.is_empty()),
+                "{text}"
+            );
+        }
+        for text in ["", "# только пояснение", "{}"] {
+            assert!(serde_yaml_ng::from_str::<SeqMap>(text).is_ok(), "{text:?}");
+        }
+        for text in ["prepend: r", "- r", "prepend: [r"] {
+            assert!(serde_yaml_ng::from_str::<SeqMap>(text).is_err(), "{text:?}");
         }
     }
 }

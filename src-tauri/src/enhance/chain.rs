@@ -3,6 +3,7 @@ use crate::{
     config::PrfItem,
     utils::{dirs, help},
 };
+use clash_verge_logging::{Type, logging};
 use serde_yaml_ng::Mapping;
 use smartstring::alias::String;
 use tokio::fs;
@@ -20,6 +21,19 @@ pub enum ChainType {
     Rules(SeqMap),
     Proxies(SeqMap),
     Groups(SeqMap),
+}
+
+async fn read_lists(path: &std::path::PathBuf, itype: &str) -> Option<SeqMap> {
+    help::read_seq_map(path)
+        .await
+        .inspect_err(|err| {
+            logging!(
+                warn,
+                Type::Config,
+                "свои {itype} не прочитаны и в конфиг не вошли: {err:#}"
+            );
+        })
+        .ok()
 }
 
 pub trait AsyncChainItemFrom {
@@ -46,27 +60,18 @@ impl AsyncChainItemFrom for Option<ChainItem> {
                 uid,
                 data: ChainType::Merge(help::read_mapping(&path).await.ok()?),
             }),
-            "rules" => {
-                let seq_map = help::read_seq_map(&path).await.ok()?;
-                Some(ChainItem {
-                    uid,
-                    data: ChainType::Rules(seq_map),
-                })
-            }
-            "proxies" => {
-                let seq_map = help::read_seq_map(&path).await.ok()?;
-                Some(ChainItem {
-                    uid,
-                    data: ChainType::Proxies(seq_map),
-                })
-            }
-            "groups" => {
-                let seq_map = help::read_seq_map(&path).await.ok()?;
-                Some(ChainItem {
-                    uid,
-                    data: ChainType::Groups(seq_map),
-                })
-            }
+            "rules" => Some(ChainItem {
+                data: ChainType::Rules(read_lists(&path, itype).await?),
+                uid,
+            }),
+            "proxies" => Some(ChainItem {
+                data: ChainType::Proxies(read_lists(&path, itype).await?),
+                uid,
+            }),
+            "groups" => Some(ChainItem {
+                data: ChainType::Groups(read_lists(&path, itype).await?),
+                uid,
+            }),
             _ => None,
         }
     }
