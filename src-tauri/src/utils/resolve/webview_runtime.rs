@@ -75,7 +75,7 @@ pub fn spare_data_folder() -> Option<PathBuf> {
     Some(place.join(SPARE_DATA_FOLDER))
 }
 
-/// Не ждать: первое окно открывается раньше, чем запускается ядро.
+/// Не ждать: конец запуска ждёт первое окно.
 pub fn help_with_the_window(why: NoWindow) {
     static HELPING: AtomicBool = AtomicBool::new(false);
     if HELPING.swap(true, Ordering::AcqRel) {

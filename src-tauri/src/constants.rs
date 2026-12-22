@@ -47,8 +47,6 @@ pub mod network {
 pub mod timing {
     use super::Duration;
 
-    pub const STARTUP_ERROR_DELAY: Duration = Duration::from_secs(2);
-
     // Служба медленно запускается "с холода" (особенно на Windows), избегаем
     // слишком раннего отката к sidecar.
     // clod:tun-ready — launchd/systemd тоже могут быть готовы позже приложения,

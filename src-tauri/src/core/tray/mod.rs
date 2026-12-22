@@ -310,6 +310,8 @@ impl Tray {
         match self.create_tray_from_handle(app_handle).await {
             Ok(_) => {
                 logging!(info, Type::Tray, "System tray created successfully");
+                // Без меню до конца старта не открыть даже «Выход».
+                logging_error!(Type::Tray, self.update_menu_internal(app_handle, false).await);
             }
             Err(e) => {
                 logging!(

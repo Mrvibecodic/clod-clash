@@ -453,7 +453,8 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
     super::page_repair::a_window_is_being_built(&shown);
     page_watch::expect_a_page();
 
-    match builder.build() {
+    // Иначе на одном-двух процессорах запуск ядра ждал бы окно.
+    match tokio::task::block_in_place(|| builder.build()) {
         Ok(window) => {
             #[cfg(target_os = "windows")]
             super::page_repair::listen_to_the_engine(&window);

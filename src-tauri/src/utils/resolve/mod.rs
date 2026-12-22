@@ -64,7 +64,7 @@ pub fn resolve_setup_async() {
         init_startup_script().await;
         let config_initialized = init_verge_config_before_window().await;
         init_launch_connect_state().await;
-        init_window().await;
+        let window = AsyncHandler::spawn(|| async { init_window().await });
         init_resources().await;
         if let Err(e) = init::init_dns_config().await {
             logging!(warn, Type::Setup, "DNS config initialization failed: {}", e);
@@ -117,15 +117,19 @@ pub fn resolve_setup_async() {
         });
 
         init_background_modules();
+        AsyncHandler::spawn(|| async { init_auto_launch_resync().await });
 
         let _ = futures::join!(
             core_init,
             init_tray(),
             init_timer(),
             init_hotkey(),
-            init_auto_lightweight_boot(),
+            // Лёгкому режиму нужно готовое окно.
+            async {
+                logging_error!(Type::Setup, window.await);
+                init_auto_lightweight_boot().await;
+            },
             init_auto_backup(),
-            init_auto_launch_resync(),
         );
 
         crate::core::traffic_estimate::init().await;

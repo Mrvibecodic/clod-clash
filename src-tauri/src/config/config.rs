@@ -1,7 +1,7 @@
 use super::{IClashTemp, IProfiles, IVerge};
 use crate::{
     config::{PrfItem, runtime::IRuntime},
-    constants::{files, timing},
+    constants::files,
     core::{
         CoreManager, handle,
         validate::{CoreConfigValidator, ValidationOutcome},
@@ -18,7 +18,6 @@ use serde_yaml_ng::{Mapping, Value};
 use smartstring::alias::String;
 use std::{collections::HashSet, path::PathBuf};
 use tokio::sync::OnceCell;
-use tokio::time::sleep;
 
 /// Какие файлы настроек не удалось прочитать при запуске.
 ///
@@ -356,7 +355,6 @@ impl Config {
         let validation_result = Self::generate_and_validate().await?;
 
         if let Some((msg_type, msg_content)) = validation_result {
-            sleep(timing::STARTUP_ERROR_DELAY).await;
             handle::Handle::notice_message(msg_type, msg_content);
         }
 
