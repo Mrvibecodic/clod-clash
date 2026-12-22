@@ -631,7 +631,7 @@ mod tests {
 
         let clash = production_code(include_str!("../cmd/clash.rs"));
         let apply = fn_body(clash, "pub async fn apply_dns_config(").unwrap_or_default();
-        assert_eq!(apply.matches("update_config_checked()").count(), 1, "{apply}");
+        assert_eq!(apply.matches("update_config_unless_unchanged()").count(), 1, "{apply}");
         assert!(!clash.contains("dns_page::PAGE_HEADER"));
 
         let init = production_code(include_str!("init.rs"));

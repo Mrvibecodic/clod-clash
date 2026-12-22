@@ -1,5 +1,5 @@
 mod config;
-pub use config::{Applied, CommitFailed, Delivered, Delivery, Staged};
+pub use config::{Applied, CommitFailed, Delivered, Delivery, IfUnchanged, Staged};
 mod lifecycle;
 mod state;
 

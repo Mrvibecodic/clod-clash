@@ -1,7 +1,12 @@
 use crate::enhance::Sources;
 use crate::{
     config::{Config, IVerge},
-    core::{CoreManager, autostart, handle, hotkey, logger::Logger, manager::Delivery, sysopt, tray},
+    core::{
+        CoreManager, autostart, handle, hotkey,
+        logger::Logger,
+        manager::{Delivery, IfUnchanged},
+        sysopt, tray,
+    },
     module::{auto_backup::AutoBackupManager, lightweight},
 };
 use anyhow::Result;
@@ -49,7 +54,7 @@ pub async fn patch_clash(patch: &Mapping) -> Result<()> {
     // Перезапуск ради адреса, секрета или CORS контроллера решает доставка —
     // по собранному конфигу, в своей очереди.
     let delivered = CoreManager::global()
-        .update_config_committing(sources, Delivery::Reload, async || {
+        .update_config_committing(sources, IfUnchanged::Skip, Delivery::Reload, async || {
             clash.replace_shared(std::sync::Arc::clone(&candidate));
             if word_on_sharing.is_some() {
                 verge.apply();
@@ -241,7 +246,7 @@ async fn hand_the_settings_to_the_core(delivery: Delivery) -> Result<()> {
     let verge = Config::verge().await;
     let sources = Sources::default().with_verge(verge.latest_arc());
     CoreManager::global()
-        .update_config_committing(sources, delivery, async || {
+        .update_config_committing(sources, IfUnchanged::Deliver, delivery, async || {
             verge.apply();
             Ok(())
         })

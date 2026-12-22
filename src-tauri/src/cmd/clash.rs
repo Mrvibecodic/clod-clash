@@ -427,8 +427,9 @@ pub async fn apply_dns_config(apply: bool) -> CmdResult {
     };
 
     CoreManager::global()
-        .update_config_checked()
+        .update_config_unless_unchanged()
         .await
+        .and_then(|applied| applied.map_err(|outcome| anyhow::anyhow!("{outcome}")))
         .stringify_err_log(|err| {
             logging!(error, Type::Config, "{failed}: {err}");
         })?;

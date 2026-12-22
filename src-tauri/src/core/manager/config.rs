@@ -83,7 +83,7 @@ impl Delivered {
 
 /// Сравнивать ли сборку с работающей до проверки ядром.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum IfUnchanged {
+pub enum IfUnchanged {
     /// Проверить и доставить в любом случае.
     Deliver,
     /// Совпала с тем, на чём ядро уже работает, — не проверять и не трогать ядро.
@@ -300,10 +300,11 @@ impl CoreManager {
     pub async fn update_config_committing(
         &self,
         sources: Sources,
+        if_unchanged: IfUnchanged,
         delivery: Delivery,
         commit: impl AsyncFnOnce() -> Result<()>,
     ) -> Result<()> {
-        let staged = match self.stage_with(sources).await? {
+        let staged = match self.stage(sources, if_unchanged).await? {
             Ok(staged) => staged,
             Err(outcome) => return Err(anyhow!("{outcome}")),
         };
@@ -878,12 +879,14 @@ async fn forget_the_not_applied_mark(profile_uid: Option<&String>) {
 
 /// Кандидат — ровно то, на чём ядро уже работает: ядро живо, а слот держит
 /// тот же конфиг той же подписки. Подписка сверяется отдельно: совпавший конфиг
-/// другой подписки (обновление нетекущей) ядро не проверяло.
+/// другой подписки (обновление нетекущей) ядро не проверяло. Подмены системного
+/// DNS (macOS) в самом конфиге не видно.
 fn matches_the_running(build: &IRuntime, running: &IRuntime, mode: &super::RunningMode) -> bool {
     !matches!(mode, super::RunningMode::NotRunning)
         && build.config.is_some()
         && build.config == running.config
         && build.profile_uid == running.profile_uid
+        && build.dns_desire == running.dns_desire
 }
 
 const PROVIDERS_LIST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -1388,6 +1391,9 @@ mod tests {
         ));
         let changed = runtime(Some("{mixed-port: 7890, proxies: [a, b]}"), Some("sub-a"));
         assert!(!matches_the_running(&changed, &running, &Sidecar));
+        let mut other_dns = same;
+        other_dns.dns_desire = Some(crate::config::runtime::DnsDesire::default());
+        assert!(!matches_the_running(&other_dns, &running, &Sidecar));
     }
 
     #[test]
