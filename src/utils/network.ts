@@ -71,6 +71,13 @@ export const normalizeListenHost = (value: string): string | null => {
 export const formatHostPort = (host: string, port: string | number) =>
   isIpv6(host) ? `[${host}]:${port}` : `${host}:${port}`
 
+/** Адрес системного прокси для настроек: IPv6 — в скобках, негодный — `null`. */
+export const proxyHostToSave = (value: string): string | null => {
+  const host = normalizeHost(value)
+  if (!host || !/^[\x21-\x7e]+$/.test(host)) return null
+  return isIpv6(host) ? `[${host}]` : host
+}
+
 export const isValidIpCidr = (value: string): boolean => {
   const cidr = value.trim()
   const slashIndex = cidr.lastIndexOf('/')

@@ -33,6 +33,7 @@ import { showNotice } from '@/services/notice-service'
 import { debugLog } from '@/utils/debug'
 import getSystem from '@/utils/get-system'
 import { withListDraft } from '@/utils/list-draft'
+import { proxyHostToSave } from '@/utils/network'
 import { LOOPBACK_PROXY_HOSTS } from '@/utils/ports'
 
 const DEFAULT_PAC = `function FindProxyForURL(url, host) {
@@ -251,19 +252,8 @@ export function SysproxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
       return
     }
 
-    // Меняем правило валидации, разрешаем IP и имя хоста
-    const ipv4Regex =
-      /^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/
-    const ipv6Regex =
-      /^(([0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(:[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]{1,}|::(ffff(:0{1,4}){0,1}:){0,1}((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9])\.){3,3}(25[0-5]|(2[0-4]|1{0,1}[0-9]){0,1}[0-9]))$/
-    const hostnameRegex =
-      /^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9])$/
-
-    if (
-      !ipv4Regex.test(value.proxy_host) &&
-      !ipv6Regex.test(value.proxy_host) &&
-      !hostnameRegex.test(value.proxy_host)
-    ) {
+    const proxyHost = proxyHostToSave(value.proxy_host)
+    if (!proxyHost) {
       showNotice.error('settings.modals.sysproxy.messages.invalidProxyHost')
       return
     }
@@ -291,16 +281,6 @@ export function SysproxyViewer({ ref }: { ref?: Ref<DialogRef> }) {
 
     if (value.pac_content !== pac_file_content) {
       patch.pac_file_content = value.pac_content
-    }
-
-    // Обрабатываем адрес IPv6: если это IPv6 без квадратных скобок, добавляем их
-    let proxyHost = value.proxy_host
-    if (
-      ipv6Regex.test(proxyHost) &&
-      !proxyHost.startsWith('[') &&
-      !proxyHost.endsWith(']')
-    ) {
-      proxyHost = `[${proxyHost}]`
     }
 
     if (proxyHost !== proxy_host) {
