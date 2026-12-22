@@ -24,7 +24,7 @@ const patchCreateWebWorker = (monaco: MonacoModule) => {
 export const loadMonacoEditor = () => {
   loadPromise ??= Promise.all([
     import('@monaco-editor/react'),
-    import('monaco-editor'),
+    import('./monaco-editor'),
     import('monaco-editor/esm/vs/editor/editor.worker?worker'),
     import('monaco-editor/esm/vs/language/typescript/ts.worker?worker'),
     import('monaco-yaml'),
@@ -34,7 +34,7 @@ export const loadMonacoEditor = () => {
   ]).then(
     ([
       editorModule,
-      monaco,
+      monacoParts,
       { default: EditorWorker },
       { default: TsWorker },
       { configureMonacoYaml },
@@ -42,6 +42,7 @@ export const loadMonacoEditor = () => {
       { default: pac },
       { default: YamlWorker },
     ]) => {
+      const monaco = monacoParts as unknown as MonacoModule
       const workers = {
         typescript: TsWorker,
         javascript: TsWorker,

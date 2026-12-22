@@ -26,6 +26,11 @@ export default defineConfig({
     emptyOutDir: true,
     chunkSizeWarningLimit: 4000,
   },
+  css: {
+    preprocessorOptions: {
+      scss: { additionalData: `$os: '${process.platform}';\n` },
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve('./src'),
