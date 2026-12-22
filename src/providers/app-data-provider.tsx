@@ -209,7 +209,8 @@ export const AppDataProvider = ({
     ...TQ_DEFAULTS,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    refetchInterval: visible ? SYS_PROXY_POLL_MS : false,
+    refetchInterval:
+      visible && verge?.proxy_auto_config ? SYS_PROXY_POLL_MS : false,
     refetchIntervalInBackground: false,
   })
 

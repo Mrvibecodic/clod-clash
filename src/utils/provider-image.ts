@@ -4,6 +4,9 @@ export type ProviderImageView = { src: string } | 'pending' | undefined
 // идёт за картинкой снова (`logo_cache::RETRY_AFTER`).
 export const PICTURE_RETRY_MS = 10 * 60_000
 
+// Меньше `PICTURE_RETRY_MS`: иначе склейка съедала бы повтор.
+export const PICTURE_FRESH_MS = 5 * 60_000
+
 /**
  * Ответ приложения о копии картинки: готова, ещё нет или не будет вовсе
  * (адрес не публичный https, не картинка, сверх потолка) — до смены адреса.

@@ -4,6 +4,7 @@ import { getGroupIcon } from '@/services/cmds'
 import { useQuery } from '@/services/query-client'
 import {
   awaitsCopy,
+  PICTURE_FRESH_MS,
   PICTURE_RETRY_MS,
   providerImageView,
 } from '@/utils/provider-image'
@@ -17,6 +18,7 @@ export const GroupIcon = ({ icon, uid }: { icon?: string; uid?: string }) => {
     enabled: !!uid && url.startsWith('http'),
     refetchInterval: (cached) => (awaitsCopy(cached) ? PICTURE_RETRY_MS : 0),
     refetchOnWindowFocus: false,
+    staleTime: PICTURE_FRESH_MS,
   })
   const view = providerImageView(icon, uid ? data : 'never')
 

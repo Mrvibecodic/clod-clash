@@ -19,6 +19,7 @@ import { getProfileLogo } from '@/services/cmds'
 import { profileDisplayName } from '@/utils/profile-name'
 import {
   awaitsCopy,
+  PICTURE_FRESH_MS,
   PICTURE_RETRY_MS,
   providerImageView,
 } from '@/utils/provider-image'
@@ -71,6 +72,7 @@ export const ProviderHeader = ({ profile, showSettings }: Props) => {
     ([, uid]) => getProfileLogo(uid as string),
     {
       revalidateOnFocus: false,
+      dedupingInterval: PICTURE_FRESH_MS,
       refreshInterval: (data) =>
         profile.logo && awaitsCopy(data) ? PICTURE_RETRY_MS : 0,
     },
