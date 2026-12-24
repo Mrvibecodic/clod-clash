@@ -837,6 +837,7 @@ export const GroupsEditorViewer = (props: Props) => {
                           'Sudoku',
                           'Masque',
                           'TrustTunnel',
+                          'Naive',
                           'ShadowQuic',
                           'OpenVPN',
                           'Tailscale',
