@@ -449,9 +449,11 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
         });
 
     #[cfg(target_os = "windows")]
+    let spare_data = super::webview_runtime::spare_data_folder();
+    #[cfg(target_os = "windows")]
     {
         builder = builder.additional_browser_args(WEBVIEW2_BROWSER_ARGS);
-        if let Some(folder) = super::webview_runtime::spare_data_folder() {
+        if let Some(folder) = spare_data.clone() {
             builder = builder.data_directory(folder);
         }
     }
@@ -470,7 +472,10 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
     match tokio::task::block_in_place(|| builder.build()) {
         Ok(window) => {
             #[cfg(target_os = "windows")]
-            super::page_repair::listen_to_the_engine(&window);
+            {
+                super::page_repair::listen_to_the_engine(&window);
+                super::webview_runtime::remember_which_data_opened(spare_data.is_some());
+            }
             logging_error!(Type::Window, window.set_background_color(Some(background_color)));
             apply_window_size_for_mode(&window, simple, true).await;
             // Сторож главного потока — с первого построенного окна (или с

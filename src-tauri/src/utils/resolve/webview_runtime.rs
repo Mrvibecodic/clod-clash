@@ -3,7 +3,7 @@
 //! ни запуск, ни ядро ждать здесь никого не должны.
 
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         OnceLock,
         atomic::{AtomicBool, Ordering},
@@ -26,6 +26,8 @@ use crate::{
 const INSTALLER: &str = "MicrosoftEdgeWebview2Setup.exe";
 const DOWNLOAD_PAGE: &str = "https://developer.microsoft.com/microsoft-edge/webview2/consumer/";
 const SPARE_DATA_FOLDER: &str = "webview-spare";
+/// Лежит, пока окно открывается только с запасными данными.
+const SPARE_DATA_MARK: &str = "webview-spare-in-use";
 
 /// Отказ бывает временным: прежний движок ещё не закрылся после перезапуска.
 const TRY_AGAIN_AFTER: [Duration; 2] = [Duration::from_secs(3), Duration::from_secs(10)];
@@ -71,8 +73,31 @@ pub fn spare_data_folder() -> Option<PathBuf> {
     if !USE_SPARE_DATA.load(Ordering::Acquire) {
         return None;
     }
+    beside_the_usual_data(SPARE_DATA_FOLDER)
+}
+
+fn beside_the_usual_data(name: &str) -> Option<PathBuf> {
     let place = handle::Handle::app_handle().path().app_local_data_dir().ok()?;
-    Some(place.join(SPARE_DATA_FOLDER))
+    Some(place.join(name))
+}
+
+/// Окно построено — с запасными данными или с обычными.
+pub fn remember_which_data_opened(spare: bool) {
+    if let Some(mark) = beside_the_usual_data(SPARE_DATA_MARK) {
+        logging_error!(Type::Window, keep_the_mark(&mark, spare));
+    }
+}
+
+fn keep_the_mark(mark: &Path, spare: bool) -> std::io::Result<()> {
+    match (spare, mark.exists()) {
+        (true, false) => std::fs::write(mark, ""),
+        (false, true) => std::fs::remove_file(mark),
+        _ => Ok(()),
+    }
+}
+
+fn only_the_spare_opened_last_time() -> bool {
+    beside_the_usual_data(SPARE_DATA_MARK).is_some_and(|mark| mark.exists())
 }
 
 /// Не ждать: конец запуска ждёт первое окно.
@@ -119,18 +144,18 @@ async fn offer_to_restart() {
 }
 
 async fn mend(reason: String) {
+    if only_the_spare_opened_last_time() && is_the_window_missed() && opens_with_the_spare_data().await {
+        return;
+    }
     for pause in TRY_AGAIN_AFTER {
         tokio::time::sleep(pause).await;
         if !is_the_window_missed() || opens().await {
             return;
         }
     }
-    logging!(warn, Type::Window, "Пробую открыть окно с запасными данными WebView2");
-    USE_SPARE_DATA.store(true, Ordering::Release);
-    if opens().await {
+    if opens_with_the_spare_data().await {
         return;
     }
-    USE_SPARE_DATA.store(false, Ordering::Release);
 
     let body = clash_verge_i18n::t!(
         "windowTrouble.refused.body",
@@ -143,6 +168,16 @@ async fn mend(reason: String) {
     if is_the_window_missed() && !opens().await {
         offer_the_download_page().await;
     }
+}
+
+async fn opens_with_the_spare_data() -> bool {
+    logging!(warn, Type::Window, "Пробую открыть окно с запасными данными WebView2");
+    USE_SPARE_DATA.store(true, Ordering::Release);
+    let opened = opens().await;
+    if !opened {
+        USE_SPARE_DATA.store(false, Ordering::Release);
+    }
+    opened
 }
 
 /// Окна нет, а человек его открывал и с тех пор не передумал.
@@ -203,4 +238,18 @@ async fn run_the_installer() -> Result<()> {
         .context("the WebView2 installer did not start")?;
     logging!(info, Type::Window, "Установщик WebView2 завершился: {}", status);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::keep_the_mark;
+
+    #[test]
+    fn the_mark_lies_only_while_the_spare_data_is_needed() {
+        let mark = std::env::temp_dir().join(format!("spare-mark-{}", std::process::id()));
+        for (spare, lies) in [(false, false), (true, true), (true, true), (false, false)] {
+            assert!(keep_the_mark(&mark, spare).is_ok());
+            assert_eq!(mark.exists(), lies);
+        }
+    }
 }
