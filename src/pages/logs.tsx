@@ -7,7 +7,7 @@ import {
 import { Box, Button, IconButton, MenuItem } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import dayjs from 'dayjs'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -22,6 +22,7 @@ import {
 import { CoreStatus } from '@/components/home/core-status'
 import LogItem from '@/components/log/log-item'
 import { useClashLog } from '@/hooks/use-clash-log'
+import { useHeldOffScreen } from '@/hooks/use-held-off-screen'
 import { useLogData } from '@/hooks/use-log-data'
 import { useSystemState } from '@/hooks/use-system-state'
 import { useVisibility } from '@/hooks/use-visibility'
@@ -30,9 +31,23 @@ import { showNotice } from '@/services/notice-service'
 import { coreLevelHides, emptyState } from '@/utils/empty-state'
 import { buildHighlightRegex } from '@/utils/search-matcher'
 
-const LogPage = () => {
+/**
+ * Плавно — только за парой новых строк. Больше разом, смена порядка или
+ * фильтра — прыжок: плавная прокрутка не успевала бы за потоком.
+ */
+const SMOOTH_SCROLL_ROWS = 3
+
+type LogViewProps = Pick<
+  ReturnType<typeof useLogData>,
+  'clearLogs' | 'allowedTypes'
+> & { logData: ILogItem[] | undefined }
+
+const LogView = memo(function LogView({
+  logData,
+  clearLogs,
+  allowedTypes,
+}: LogViewProps) {
   const { t } = useTranslation()
-  const pageVisible = useVisibility({ keepWhileMinimized: true })
   const [clashLog, setClashLog] = useClashLog()
   const enableLog = clashLog.enable
   const logState = clashLog.logFilter
@@ -46,11 +61,6 @@ const LogPage = () => {
     [searchState],
   )
   const { isCoreDown } = useSystemState()
-  const {
-    response: { data: logData },
-    clearLogs,
-    allowedTypes,
-  } = useLogData({ enabled: pageVisible })
   // Уровень ниже уровня журнала ядра до окна не доходит.
   const belowCoreLevel = coreLevelHides(logState, allowedTypes)
 
@@ -83,13 +93,17 @@ const LogPage = () => {
     hasData: (logData?.length ?? 0) > 0,
   })
 
-  const scrollRef = useRef({ isNearBottom: true })
+  const scrollRef = useRef({ isNearBottom: true, top: 0 })
   const virtuosoRef = useRef<VirtualListHandle>(null)
 
+  const shownCountRef = useRef(0)
+
   useEffect(() => {
+    const added = filteredLogs.length - shownCountRef.current
+    shownCountRef.current = filteredLogs.length
     if (!isDescending && scrollRef.current.isNearBottom) {
       virtuosoRef.current?.scrollToIndex(filteredLogs.length - 1, {
-        behavior: 'smooth',
+        behavior: added > 0 && added <= SMOOTH_SCROLL_ROWS ? 'smooth' : 'auto',
       })
     }
   }, [isDescending, filteredLogs.length])
@@ -103,6 +117,7 @@ const LogPage = () => {
   }
 
   const handleToggleOrder = () => {
+    scrollRef.current = { isNearBottom: true, top: 0 }
     setClashLog((pre) => ({
       ...pre!,
       logOrder: pre!.logOrder === 'desc' ? 'asc' : 'desc',
@@ -231,6 +246,8 @@ const LogPage = () => {
 
       {filteredLogs.length > 0 ? (
         <VirtualList
+          // Высоты строк список помнит по номерам: в другом порядке они чужие
+          key={isDescending ? 'desc' : 'asc'}
           ref={virtuosoRef}
           count={filteredLogs.length}
           estimateSize={50}
@@ -239,9 +256,14 @@ const LogPage = () => {
           )}
           onScroll={(event) => {
             const element = event.currentTarget as HTMLDivElement
-            scrollRef.current.isNearBottom =
-              element.scrollHeight - element.scrollTop - element.clientHeight <=
-              20
+            const { scrollHeight, scrollTop: top, clientHeight } = element
+            const scroll = scrollRef.current
+            // Вниз едет и сам список за новыми строками: от конца уводит
+            // только прокрутка вверх
+            scroll.isNearBottom =
+              scrollHeight - top - clientHeight <= 20 ||
+              (scroll.isNearBottom && top >= scroll.top)
+            scroll.top = top
           }}
           style={{ flex: 1 }}
         />
@@ -263,6 +285,22 @@ const LogPage = () => {
         />
       )}
     </BasePage>
+  )
+})
+
+const LogPage = () => {
+  const pageVisible = useVisibility({ keepWhileMinimized: true })
+  const { response, clearLogs, allowedTypes } = useLogData({
+    enabled: pageVisible,
+  })
+  const logData = useHeldOffScreen(response.data)
+
+  return (
+    <LogView
+      logData={logData}
+      clearLogs={clearLogs}
+      allowedTypes={allowedTypes}
+    />
   )
 }
 

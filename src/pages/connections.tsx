@@ -18,7 +18,7 @@ import {
   Zoom,
 } from '@mui/material'
 import { useLockFn } from 'ahooks'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { closeAllConnections } from 'tauri-plugin-mihomo-api'
 
@@ -55,6 +55,7 @@ import { connTextSx } from '@/components/connection/connection-text'
 import { CoreStatus } from '@/components/home/core-status'
 import { useConnectionData } from '@/hooks/use-connection-data'
 import { useConnectionSetting } from '@/hooks/use-connection-setting'
+import { useHeldOffScreen } from '@/hooks/use-held-off-screen'
 import { useSystemState } from '@/hooks/use-system-state'
 import { useVisibility } from '@/hooks/use-visibility'
 import { NARROW_QUERY } from '@/pages/_theme'
@@ -207,9 +208,19 @@ const SELECT_SX = {
 }
 
 const menuItemSx = { display: 'flex', alignItems: 'center', fontSize: 14 }
-const ConnectionsPage = () => {
+
+type ConnectionsViewProps = Pick<
+  ReturnType<typeof useConnectionData>,
+  'clearClosedConnections'
+> & {
+  connections: ReturnType<typeof useConnectionData>['response']['data']
+}
+
+const ConnectionsView = memo(function ConnectionsView({
+  connections,
+  clearClosedConnections,
+}: ConnectionsViewProps) {
   const { t } = useTranslation()
-  const pageVisible = useVisibility({ keepWhileMinimized: true })
   const [match, setMatch] = useState<(input: string) => boolean>(
     () => () => true,
   )
@@ -218,11 +229,6 @@ const ConnectionsPage = () => {
   const [connectionsType, setConnectionsType] = useState<'active' | 'closed'>(
     'active',
   )
-
-  const {
-    response: { data: connections },
-    clearClosedConnections,
-  } = useConnectionData({ enabled: pageVisible })
 
   const [setting, setSetting] = useConnectionSetting()
   const { isCoreDown } = useSystemState()
@@ -662,6 +668,21 @@ const ConnectionsPage = () => {
         </Fab>
       </Zoom>
     </BasePage>
+  )
+})
+
+const ConnectionsPage = () => {
+  const pageVisible = useVisibility({ keepWhileMinimized: true })
+  const { response, clearClosedConnections } = useConnectionData({
+    enabled: pageVisible,
+  })
+  const connections = useHeldOffScreen(response.data)
+
+  return (
+    <ConnectionsView
+      connections={connections}
+      clearClosedConnections={clearClosedConnections}
+    />
   )
 }
 
