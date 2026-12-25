@@ -7,6 +7,21 @@ ManifestDPIAwareness PerMonitorV2
 !else
   SetCompressor /SOLID "{{compression}}"
 !endif
+!if "{{compression}}" == "lzma"
+  ; Два ядра почти одинаковы: второе сжимается в разы лучше, когда словарь больше
+  ; одного ядра. makensis 32-битный, и памяти на такой словарь может не хватить —
+  ; тогда сборка упала бы, поэтому сначала проба с запасом.
+  !tempfile DICT_PROBE
+  !appendfile /CHARSET=UTF8 "${DICT_PROBE}" 'SetCompressor /SOLID lzma$\nSetCompressorDictSize 96$\nOutFile "${DICT_PROBE}.exe"$\nSection$\nSectionEnd$\n'
+  !makensis '-V1 -INPUTCHARSET UTF8 "${DICT_PROBE}"' DICT_PROBE_EXIT
+  !if "${DICT_PROBE_EXIT}" == "0"
+    SetCompressorDictSize 80
+  !else
+    !warning "the build with a large LZMA dictionary failed, using the default one"
+  !endif
+  !delfile /nonfatal "${DICT_PROBE}"
+  !delfile /nonfatal "${DICT_PROBE}.exe"
+!endif
 
 !include MUI2.nsh
 !include FileFunc.nsh
